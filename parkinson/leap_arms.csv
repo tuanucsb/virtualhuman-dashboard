@@ -1,0 +1,3 @@
+trial,arm,week,n,url,actual,lo,hi,level,lo95,hi95,method,se,df,M10,pred_low,pred_high,error,error_low,error_high,median_in_ci95,point_p,actual_in_pi,predictive_tail,holm_p
+LEAP,Delayed start,80,210,https://www.nejm.org/doi/full/10.1056/NEJMoa1809983,-2.0,-3.768495392,-0.2315046079,95,-3.768495392,-0.2315046079,t from SD and week 80 n,0.8970852271,209,-1.99601,-12.42542,14.36253,0.00399,-1.764505392,1.772485392,True,0.9964554727,True,1.0,0.9964554727
+LEAP,Early start,80,207,https://www.nejm.org/doi/full/10.1056/NEJMoa1809983,-1.0,-2.795118757,0.7951187571,95,-2.795118757,0.7951187571,t from SD and week 80 n,0.9105129414,206,-1.8279,-12.14579,14.00262,-0.8279,-2.623018757,0.9672187571,True,0.3642714292,True,0.8913839395,0.7285428584

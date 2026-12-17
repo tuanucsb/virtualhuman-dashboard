@@ -1,0 +1,547 @@
+{
+  "ppmi": {
+    "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/",
+    "source": "Table 2 and Results. Untreated paired total change at 12 months as mean, SD, n. Annual medication summaries include overlapping classes.",
+    "untreated": [
+      10.73,
+      10.7,
+      162
+    ],
+    "supplement": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6001458.1/MDS-33-771-s001.docx",
+    "locator": "Supplement Tables 1s, 4s, 6s and 8s. Year 1 through 5. LED in mg/day among people with dose data.",
+    "treated": [
+      241,
+      322,
+      342,
+      321,
+      209
+    ],
+    "led_n": [
+      212,
+      290,
+      307,
+      294,
+      193
+    ],
+    "led": [
+      288.65,
+      381.96,
+      462.29,
+      542.87,
+      694.62
+    ],
+    "led_sd": [
+      217.61,
+      291.83,
+      321.65,
+      332.67,
+      758.25
+    ],
+    "ld_or_da_led": [
+      290.4,
+      367.36,
+      430.11,
+      492.48,
+      613.38
+    ],
+    "ld_or_da_n": [
+      157,
+      240,
+      273,
+      272,
+      187
+    ],
+    "levodopa": [
+      85,
+      157,
+      213,
+      237,
+      173
+    ],
+    "agonist": [
+      94,
+      138,
+      154,
+      142,
+      90
+    ],
+    "both": [
+      10,
+      34,
+      69,
+      86,
+      64
+    ],
+    "maob": [
+      112,
+      150,
+      157,
+      146,
+      92
+    ],
+    "maob_only": [
+      43,
+      34,
+      20,
+      10,
+      2
+    ],
+    "initiation": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7984449/",
+    "windows": "Table 1. Counts in successive 6-month intervals among 302 selected initiators through month 24. Conditional timing only.",
+    "first": [
+      31,
+      180,
+      54,
+      37
+    ],
+    "sha256": {
+      "MDS-33-771-s001.docx": "029041abc6fc2adc243beb45e18966f9fc16f5e78fe6d0879ae3388b714e723c",
+      "PMC6001458-1.xml": "35cd22fb595597f45a30d926e5b3545713f360fd9015f6596aaeaa03089cbece",
+      "PMC7984449-1.xml": "a338c77c6a9b91d5890ebf258545c95598be1aa83a84852cd42befe9cdc16486"
+    },
+    "paired": {
+      "Untreated + Treated OFF": {
+        "total": {
+          "n": [
+            334,
+            281,
+            255,
+            249,
+            163
+          ],
+          "mean": [
+            7.45,
+            10.38,
+            14.31,
+            19.07,
+            20.88
+          ],
+          "sd": [
+            11.6,
+            12.9,
+            15.5,
+            16.5,
+            17.7
+          ]
+        },
+        "III": {
+          "n": [
+            334,
+            282,
+            255,
+            249,
+            163
+          ],
+          "mean": [
+            4.51,
+            6.31,
+            8.83,
+            11.57,
+            12.28
+          ],
+          "sd": [
+            8.2,
+            9.3,
+            10.9,
+            11.2,
+            11.8
+          ]
+        }
+      },
+      "Untreated + Treated ON": {
+        "total": {
+          "n": [
+            381,
+            353,
+            342,
+            321,
+            204
+          ],
+          "mean": [
+            5.39,
+            6.96,
+            9.8,
+            11.93,
+            15.19
+          ],
+          "sd": [
+            12.7,
+            13.4,
+            16.6,
+            18.0,
+            19.5
+          ]
+        },
+        "III": {
+          "n": [
+            382,
+            354,
+            343,
+            321,
+            204
+          ],
+          "mean": [
+            2.54,
+            2.6,
+            3.65,
+            4.02,
+            5.65
+          ],
+          "sd": [
+            9.1,
+            10.1,
+            11.8,
+            12.6,
+            12.4
+          ]
+        }
+      },
+      "Untreated": {
+        "total": {
+          "n": [
+            162,
+            58,
+            27,
+            16,
+            9
+          ],
+          "mean": [
+            10.73,
+            14.5,
+            17.0,
+            19.56,
+            10.78
+          ],
+          "sd": [
+            10.7,
+            12.2,
+            14.1,
+            22.1,
+            6.9
+          ]
+        },
+        "III": {
+          "n": [
+            162,
+            58,
+            27,
+            16,
+            9
+          ],
+          "mean": [
+            6.89,
+            9.81,
+            12.19,
+            11.81,
+            7.22
+          ],
+          "sd": [
+            7.0,
+            8.6,
+            9.7,
+            12.0,
+            6.1
+          ]
+        }
+      },
+      "Levodopa/DA OFF": {
+        "total": {
+          "n": [
+            106,
+            162,
+            186,
+            210,
+            146
+          ],
+          "mean": [
+            2.41,
+            8.38,
+            12.84,
+            19.05,
+            21.73
+          ],
+          "sd": [
+            11.4,
+            13.4,
+            15.9,
+            16.5,
+            18.2
+          ]
+        },
+        "III": {
+          "n": [
+            106,
+            163,
+            186,
+            210,
+            146
+          ],
+          "mean": [
+            0.77,
+            4.58,
+            7.41,
+            11.29,
+            12.65
+          ],
+          "sd": [
+            7.9,
+            9.3,
+            11.0,
+            11.4,
+            12.2
+          ]
+        }
+      },
+      "Levodopa/DA ON": {
+        "total": {
+          "n": [
+            153,
+            234,
+            273,
+            282,
+            187
+          ],
+          "mean": [
+            -1.18,
+            3.84,
+            7.66,
+            10.94,
+            15.33
+          ],
+          "sd": [
+            12.4,
+            13.1,
+            16.6,
+            18.1,
+            20.1
+          ]
+        },
+        "III": {
+          "n": [
+            154,
+            235,
+            274,
+            282,
+            187
+          ],
+          "mean": [
+            -2.93,
+            -0.48,
+            1.39,
+            2.77,
+            5.34
+          ],
+          "sd": [
+            8.3,
+            9.3,
+            11.1,
+            12.4,
+            12.7
+          ]
+        }
+      },
+      "Other PD Meds": {
+        "total": {
+          "n": [
+            66,
+            61,
+            42,
+            23,
+            8
+          ],
+          "mean": [
+            7.48,
+            11.77,
+            19.1,
+            18.87,
+            16.75
+          ],
+          "sd": [
+            11.2,
+            11.2,
+            13.9,
+            11.0,
+            12.5
+          ]
+        },
+        "III": {
+          "n": [
+            66,
+            61,
+            42,
+            23,
+            8
+          ],
+          "mean": [
+            4.65,
+            7.59,
+            12.93,
+            13.91,
+            11.13
+          ],
+          "sd": [
+            9.1,
+            8.7,
+            9.9,
+            9.2,
+            8.3
+          ]
+        }
+      }
+    }
+  },
+  "precept": {
+    "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4035714/",
+    "locator": "Table 3. Striatal beta-CIT percent change at 22 months, mean, SD, paired n",
+    "deficit": [
+      -8.5,
+      11.9,
+      629
+    ],
+    "swedd": [
+      -0.2,
+      12.2,
+      72
+    ]
+  },
+  "extra": {
+    "PROUD": {
+      "policy": "impute",
+      "unit": "UPDRS points",
+      "drug": "Pramipexole",
+      "endpoint": "Month 6 investigator change before planned crossover",
+      "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3714436/",
+      "implementation": "Early Parkinson’s disease. Compare 1.5 mg/day with delayed initiation at 6–9 months. The blinded month 15 primary comparison is a different estimand. No agonist response module.",
+      "weeks": [
+        0,
+        4,
+        8,
+        13,
+        18,
+        22,
+        26
+      ],
+      "arms": [
+        [
+          "Placebo",
+          274,
+          24.1,
+          0
+        ],
+        [
+          "1.5 mg/day",
+          261,
+          23.7,
+          0
+        ]
+      ]
+    },
+    "QE3": {
+      "policy": "locf",
+      "unit": "UPDRS points",
+      "drug": "Coenzyme Q10",
+      "endpoint": "Month 16 or earlier disability or closure",
+      "paper": "https://jamanetwork.com/journals/jamaneurology/fullarticle/1851409",
+      "implementation": "Early disease. All groups received vitamin E 1200 IU/day. Use the pooled baseline and carry forward the last visit before symptomatic treatment. This misses administrative truncation at futility.",
+      "weeks": [
+        0,
+        4.33333333,
+        17.33333333,
+        34.66666667,
+        52,
+        69.33333333
+      ],
+      "arms": [
+        [
+          "Placebo",
+          203,
+          22.7,
+          0
+        ],
+        [
+          "1200 mg/day",
+          201,
+          22.7,
+          0
+        ],
+        [
+          "2400 mg/day",
+          196,
+          22.7,
+          0
+        ]
+      ]
+    },
+    "NOPARK": {
+      "policy": "stable",
+      "unit": "MDS-UPDRS points",
+      "drug": "Nicotinamide riboside",
+      "endpoint": "Week 52 adjusted change in parts I–III",
+      "paper": "https://jamanetwork.com/journals/jama/fullarticle/2855023",
+      "implementation": "Early disease on stabilized levodopa plus selegiline. Compare oral 500 mg twice daily with placebo. The ON trajectory is an external proxy. No individual dose adjustments.",
+      "weeks": [
+        0,
+        4,
+        8,
+        13,
+        26,
+        39,
+        52
+      ],
+      "arms": [
+        [
+          "Placebo",
+          204,
+          26.46,
+          0
+        ],
+        [
+          "500 mg twice daily",
+          206,
+          26.23,
+          0
+        ]
+      ]
+    },
+    "ORCHESTRA": {
+      "policy": "rescue",
+      "unit": "MDS-UPDRS points",
+      "drug": "Minzasolmin",
+      "endpoint": "Month 18 absolute parts I–III score",
+      "paper": "https://clinicaltrials.gov/study/NCT04658186?tab=results",
+      "implementation": "Early disease. Both doses and placebo allow symptomatic medication. Model starts with PPMI and compare available-case levels. The registry SDs cannot recover paired change CIs.",
+      "weeks": [
+        0,
+        8.66666667,
+        17.33333333,
+        26,
+        34.66666667,
+        43.33333333,
+        52,
+        60.66666667,
+        69.33333333,
+        78
+      ],
+      "arms": [
+        [
+          "Placebo",
+          165,
+          34,
+          0
+        ],
+        [
+          "180 mg/day",
+          166,
+          33.9,
+          0
+        ],
+        [
+          "360 mg/day",
+          165,
+          30.6,
+          0
+        ]
+      ]
+    }
+  }
+}

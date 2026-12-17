@@ -1,0 +1,1257 @@
+{
+  "visits": [
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 4,
+      "measure": "level",
+      "actual": 29,
+      "lo95": 27.4,
+      "hi95": 30.7,
+      "method": "Figure 2A approximate level",
+      "M11": 29.12235,
+      "M12": [
+        29.31357,
+        27.86328,
+        31.06032
+      ],
+      "error": 0.3135708334304965
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 22,
+      "measure": "level",
+      "actual": 31.1,
+      "lo95": 29.3,
+      "hi95": 32.8,
+      "method": "Figure 2A approximate level",
+      "M11": 32.02998,
+      "M12": [
+        32.9665,
+        29.54477,
+        40.60777
+      ],
+      "error": 1.8665001156553487
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 40,
+      "measure": "level",
+      "actual": 31,
+      "lo95": 29,
+      "hi95": 32.8,
+      "method": "Figure 2A approximate level",
+      "M11": 33.26464,
+      "M12": [
+        32.74619,
+        27.4676,
+        43.88665
+      ],
+      "error": 1.7461868365867304
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 44,
+      "measure": "level",
+      "actual": 26.2,
+      "lo95": 24.3,
+      "hi95": 28,
+      "method": "Figure 2A approximate level",
+      "M11": 28.09618,
+      "M12": [
+        28.19307,
+        21.0094,
+        40.47137
+      ],
+      "error": 1.9930671346010094
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 56,
+      "measure": "level",
+      "actual": 25.2,
+      "lo95": 23.4,
+      "hi95": 27.1,
+      "method": "Figure 2A approximate level",
+      "M11": 26.37613,
+      "M12": [
+        26.22092,
+        17.2003,
+        40.12029
+      ],
+      "error": 1.0209225543541756
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 68,
+      "measure": "level",
+      "actual": 26.1,
+      "lo95": 24.1,
+      "hi95": 28.1,
+      "method": "Figure 2A approximate level",
+      "M11": 26.61579,
+      "M12": [
+        26.44564,
+        16.83954,
+        41.69766
+      ],
+      "error": 0.34563678764708783
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "week": 80,
+      "measure": "level",
+      "actual": 27,
+      "lo95": 25,
+      "hi95": 28.9,
+      "method": "Figure 2A approximate level",
+      "M11": 27.28294,
+      "M12": [
+        26.98873,
+        16.87054,
+        43.26218
+      ],
+      "error": -0.01126511977610889
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 4,
+      "measure": "level",
+      "actual": 23.6,
+      "lo95": 22.2,
+      "hi95": 25,
+      "method": "Figure 2A approximate level",
+      "M11": 21.232210000000002,
+      "M12": [
+        21.46957,
+        17.15475,
+        24.79762
+      ],
+      "error": -2.130427909016305
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 22,
+      "measure": "level",
+      "actual": 23.2,
+      "lo95": 21.6,
+      "hi95": 24.8,
+      "method": "Figure 2A approximate level",
+      "M11": 20.32082,
+      "M12": [
+        21.51002,
+        14.04157,
+        30.00778
+      ],
+      "error": -1.6899804915617729
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 40,
+      "measure": "level",
+      "actual": 24.9,
+      "lo95": 23.3,
+      "hi95": 26.5,
+      "method": "Figure 2A approximate level",
+      "M11": 22.81455,
+      "M12": [
+        23.35024,
+        14.94161,
+        35.05938
+      ],
+      "error": -1.5497571618319128
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 44,
+      "measure": "level",
+      "actual": 23.5,
+      "lo95": 21.8,
+      "hi95": 25.2,
+      "method": "Figure 2A approximate level",
+      "M11": 23.306430000000002,
+      "M12": [
+        23.69243,
+        15.03219,
+        35.99263
+      ],
+      "error": 0.19243310685131476
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 56,
+      "measure": "level",
+      "actual": 25.4,
+      "lo95": 23.5,
+      "hi95": 27.2,
+      "method": "Figure 2A approximate level",
+      "M11": 24.57552,
+      "M12": [
+        24.59348,
+        15.38047,
+        38.63653
+      ],
+      "error": -0.8065199685812843
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 68,
+      "measure": "level",
+      "actual": 25.8,
+      "lo95": 23.8,
+      "hi95": 27.6,
+      "method": "Figure 2A approximate level",
+      "M11": 25.259800000000002,
+      "M12": [
+        25.14728,
+        15.62443,
+        40.15482
+      ],
+      "error": -0.6527234933929016
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Early start",
+      "week": 80,
+      "measure": "level",
+      "actual": 27,
+      "lo95": 24.9,
+      "hi95": 28.9,
+      "method": "Figure 2A approximate level",
+      "M11": 26.01669,
+      "M12": [
+        25.75301,
+        15.67177,
+        41.89679
+      ],
+      "error": -1.2469866866956991
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 8.66666667,
+      "measure": "level",
+      "actual": 34.7,
+      "lo95": 32.47981711762734,
+      "hi95": 36.920182882372664,
+      "method": "t from SD, n=153",
+      "M11": null,
+      "M12": [
+        35.03746,
+        32.28964,
+        39.21594
+      ],
+      "error": 0.3374635614044479
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 17.33333333,
+      "measure": "level",
+      "actual": 34.7,
+      "lo95": 32.32009173040629,
+      "hi95": 37.079908269593716,
+      "method": "t from SD, n=153",
+      "M11": null,
+      "M12": [
+        37.5494,
+        33.62109,
+        45.59014
+      ],
+      "error": 2.849399849464433
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 26,
+      "measure": "level",
+      "actual": 37.9,
+      "lo95": 35.35283833066021,
+      "hi95": 40.447161669339785,
+      "method": "t from SD, n=154",
+      "M11": null,
+      "M12": [
+        39.88102,
+        34.91922,
+        51.7632
+      ],
+      "error": 1.9810188941802878
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 34.66666667,
+      "measure": "level",
+      "actual": 35.6,
+      "lo95": 33.330947224882465,
+      "hi95": 37.86905277511754,
+      "method": "t from SD, n=155",
+      "M11": null,
+      "M12": [
+        39.51808,
+        33.61651,
+        53.09624
+      ],
+      "error": 3.918084507254278
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 43.33333333,
+      "measure": "level",
+      "actual": 35.6,
+      "lo95": 33.449057358445955,
+      "hi95": 37.75094264155405,
+      "method": "t from SD, n=156",
+      "M11": null,
+      "M12": [
+        38.66099,
+        31.61933,
+        53.86594
+      ],
+      "error": 3.0609872242364062
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 52,
+      "measure": "level",
+      "actual": 37.3,
+      "lo95": 34.84804564392861,
+      "hi95": 39.75195435607139,
+      "method": "t from SD, n=152",
+      "M11": null,
+      "M12": [
+        37.745,
+        29.37065,
+        55.09026
+      ],
+      "error": 0.4450036588748105
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 60.66666667,
+      "measure": "level",
+      "actual": 37.1,
+      "lo95": 34.77571497672745,
+      "hi95": 39.42428502327255,
+      "method": "t from SD, n=154",
+      "M11": null,
+      "M12": [
+        36.80052,
+        27.31497,
+        55.57031
+      ],
+      "error": -0.29947876591455014
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 69.33333333,
+      "measure": "level",
+      "actual": 37.2,
+      "lo95": 34.69996810753506,
+      "hi95": 39.70003189246495,
+      "method": "t from SD, n=152",
+      "M11": null,
+      "M12": [
+        36.42819,
+        26.17791,
+        56.35607
+      ],
+      "error": -0.7718096783033559
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "week": 78,
+      "measure": "level",
+      "actual": 37.9,
+      "lo95": 35.41599395299957,
+      "hi95": 40.384006047000426,
+      "method": "t from SD, n=152",
+      "M11": null,
+      "M12": [
+        36.16431,
+        24.99343,
+        57.08197
+      ],
+      "error": -1.7356916331668302
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 8.66666667,
+      "measure": "level",
+      "actual": 34.8,
+      "lo95": 31.953164150884348,
+      "hi95": 37.64683584911565,
+      "method": "t from SD, n=156",
+      "M11": null,
+      "M12": [
+        34.96295,
+        32.1768,
+        39.13599
+      ],
+      "error": 0.16295029142361273
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 17.33333333,
+      "measure": "level",
+      "actual": 34.3,
+      "lo95": 31.27851598164798,
+      "hi95": 37.32148401835202,
+      "method": "t from SD, n=148",
+      "M11": null,
+      "M12": [
+        37.50384,
+        33.67715,
+        45.36638
+      ],
+      "error": 3.203843857795306
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 26,
+      "measure": "level",
+      "actual": 36.6,
+      "lo95": 33.339875155167185,
+      "hi95": 39.86012484483282,
+      "method": "t from SD, n=147",
+      "M11": null,
+      "M12": [
+        39.74725,
+        34.71066,
+        51.76202
+      ],
+      "error": 3.1472487820533033
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 34.66666667,
+      "measure": "level",
+      "actual": 34.6,
+      "lo95": 31.399826066584158,
+      "hi95": 37.80017393341585,
+      "method": "t from SD, n=148",
+      "M11": null,
+      "M12": [
+        39.3927,
+        33.66006,
+        53.17247
+      ],
+      "error": 4.792702196175441
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 43.33333333,
+      "measure": "level",
+      "actual": 33.7,
+      "lo95": 30.636437557967888,
+      "hi95": 36.76356244203212,
+      "method": "t from SD, n=141",
+      "M11": null,
+      "M12": [
+        38.56191,
+        31.54365,
+        54.40461
+      ],
+      "error": 4.861914076350885
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 52,
+      "measure": "level",
+      "actual": 36.5,
+      "lo95": 33.31471222036815,
+      "hi95": 39.68528777963185,
+      "method": "t from SD, n=142",
+      "M11": null,
+      "M12": [
+        37.51176,
+        29.17197,
+        55.01142
+      ],
+      "error": 1.011757502649516
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 60.66666667,
+      "measure": "level",
+      "actual": 34.8,
+      "lo95": 31.62365691705955,
+      "hi95": 37.976343082940446,
+      "method": "t from SD, n=137",
+      "M11": null,
+      "M12": [
+        36.72525,
+        27.33924,
+        55.38566
+      ],
+      "error": 1.9252477886786608
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 69.33333333,
+      "measure": "level",
+      "actual": 35.9,
+      "lo95": 32.5792885895696,
+      "hi95": 39.2207114104304,
+      "method": "t from SD, n=139",
+      "M11": null,
+      "M12": [
+        36.34275,
+        26.1087,
+        56.33352
+      ],
+      "error": 0.4427516833328369
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "180 mg/day",
+      "week": 78,
+      "measure": "level",
+      "actual": 35.6,
+      "lo95": 32.553224767177625,
+      "hi95": 38.64677523282238,
+      "method": "t from SD, n=138",
+      "M11": null,
+      "M12": [
+        36.00741,
+        24.87892,
+        56.93634
+      ],
+      "error": 0.40741450428493664
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 8.66666667,
+      "measure": "level",
+      "actual": 30.3,
+      "lo95": 27.895024492518747,
+      "hi95": 32.70497550748126,
+      "method": "t from SD, n=144",
+      "M11": null,
+      "M12": [
+        31.65232,
+        28.9666,
+        35.9444
+      ],
+      "error": 1.3523154806613853
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 17.33333333,
+      "measure": "level",
+      "actual": 31.4,
+      "lo95": 28.920361401920513,
+      "hi95": 33.87963859807948,
+      "method": "t from SD, n=143",
+      "M11": null,
+      "M12": [
+        34.17492,
+        30.39832,
+        42.12098
+      ],
+      "error": 2.7749203300654344
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 26,
+      "measure": "level",
+      "actual": 32.9,
+      "lo95": 30.33190457098744,
+      "hi95": 35.46809542901256,
+      "method": "t from SD, n=146",
+      "M11": null,
+      "M12": [
+        36.47467,
+        31.56102,
+        48.44752
+      ],
+      "error": 3.574666484278602
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 34.66666667,
+      "measure": "level",
+      "actual": 32.9,
+      "lo95": 30.33770678198453,
+      "hi95": 35.46229321801547,
+      "method": "t from SD, n=143",
+      "M11": null,
+      "M12": [
+        36.13535,
+        30.32867,
+        50.16172
+      ],
+      "error": 3.2353459770814297
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 43.33333333,
+      "measure": "level",
+      "actual": 33.2,
+      "lo95": 30.59320854071638,
+      "hi95": 35.80679145928363,
+      "method": "t from SD, n=140",
+      "M11": null,
+      "M12": [
+        35.31371,
+        28.31368,
+        51.15501
+      ],
+      "error": 2.1137076633682597
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 52,
+      "measure": "level",
+      "actual": 34.5,
+      "lo95": 31.926628944040523,
+      "hi95": 37.07337105595948,
+      "method": "t from SD, n=140",
+      "M11": null,
+      "M12": [
+        34.3036,
+        26.08663,
+        52.04336
+      ],
+      "error": -0.19639646797645582
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 60.66666667,
+      "measure": "level",
+      "actual": 33.9,
+      "lo95": 31.086184496177022,
+      "hi95": 36.71381550382297,
+      "method": "t from SD, n=141",
+      "M11": null,
+      "M12": [
+        33.43897,
+        24.19376,
+        52.01962
+      ],
+      "error": -0.46103446991469355
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 69.33333333,
+      "measure": "level",
+      "actual": 33.6,
+      "lo95": 30.99810194269772,
+      "hi95": 36.20189805730229,
+      "method": "t from SD, n=137",
+      "M11": null,
+      "M12": [
+        33.03694,
+        23.05734,
+        53.11614
+      ],
+      "error": -0.5630569733388526
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "360 mg/day",
+      "week": 78,
+      "measure": "level",
+      "actual": 34.9,
+      "lo95": 32.12914752339237,
+      "hi95": 37.67085247660763,
+      "method": "t from SD, n=137",
+      "M11": null,
+      "M12": [
+        32.72762,
+        21.77584,
+        53.90303
+      ],
+      "error": -2.1723764255768216
+    },
+    {
+      "trial": "PROUD",
+      "arm": "Placebo",
+      "week": 13,
+      "measure": "change",
+      "actual": -0.1,
+      "lo95": -1.0799819922700271,
+      "hi95": 0.879981992270027,
+      "method": "SE, n=198",
+      "M11": null,
+      "M12": [
+        2.16626,
+        -0.13506,
+        6.50486
+      ],
+      "error": 2.2662562156021147
+    },
+    {
+      "trial": "PROUD",
+      "arm": "Placebo",
+      "week": 26,
+      "measure": "change",
+      "actual": 2.6,
+      "lo95": 1.4240216092759677,
+      "hi95": 3.7759783907240325,
+      "method": "SE, n=200",
+      "M11": null,
+      "M12": [
+        5.28176,
+        1.64624,
+        14.00997
+      ],
+      "error": 2.6817573758977864
+    },
+    {
+      "trial": "PROUD",
+      "arm": "1.5 mg/day",
+      "week": 13,
+      "measure": "change",
+      "actual": -2.9,
+      "lo95": -3.879981992270027,
+      "hi95": -1.9200180077299729,
+      "method": "SE, n=210",
+      "M11": null,
+      "M12": [
+        2.18067,
+        -0.09711,
+        6.46739
+      ],
+      "error": 5.080667253234728
+    },
+    {
+      "trial": "PROUD",
+      "arm": "1.5 mg/day",
+      "week": 26,
+      "measure": "change",
+      "actual": -1.8,
+      "lo95": -2.9759783907240323,
+      "hi95": -0.6240216092759676,
+      "method": "SE, n=210",
+      "M11": null,
+      "M12": [
+        5.20503,
+        1.65898,
+        13.80686
+      ],
+      "error": 7.005027356076751
+    }
+  ],
+  "spread": [
+    {
+      "trial": "ELLDOPA",
+      "train": [
+        "STEADY-PD III",
+        "SURE-PD3",
+        "PASADENA",
+        "SPARK",
+        "FAIRPARK-II",
+        "FS-ZONE",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.33,
+        0.15,
+        0.68625
+      ],
+      "fixed": {
+        "range": [
+          7.04977,
+          5.05244,
+          9.06899
+        ],
+        "IS": 4.01655,
+        "covered": true
+      },
+      "unconditional": {
+        "range": [
+          7.13098,
+          1.83418,
+          21.05318
+        ],
+        "IS": 19.219,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          7.12318,
+          2.09144,
+          19.06826
+        ],
+        "IS": 16.97682,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          7.11249,
+          2.69602,
+          16.12235
+        ],
+        "IS": 13.42633,
+        "covered": true
+      }
+    },
+    {
+      "trial": "STEADY-PD III",
+      "train": [
+        "ELLDOPA",
+        "SURE-PD3",
+        "PASADENA",
+        "SPARK",
+        "FAIRPARK-II",
+        "FS-ZONE",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.33,
+        0.15,
+        0.63
+      ],
+      "fixed": {
+        "range": [
+          0.41211,
+          -7.10241,
+          6.93462
+        ],
+        "IS": 14.03703,
+        "covered": true
+      },
+      "unconditional": {
+        "range": [
+          0.74123,
+          -12.29656,
+          28.44779
+        ],
+        "IS": 40.74435,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          0.72076,
+          -11.757,
+          24.41135
+        ],
+        "IS": 36.16835,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          0.55035,
+          -10.1033,
+          17.37637
+        ],
+        "IS": 27.479670000000002,
+        "covered": true
+      }
+    },
+    {
+      "trial": "SURE-PD3",
+      "train": [
+        "ELLDOPA",
+        "STEADY-PD III",
+        "PASADENA",
+        "SPARK",
+        "FAIRPARK-II",
+        "FS-ZONE",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.33,
+        0.15,
+        0.67
+      ],
+      "fixed": {
+        "range": [
+          8.80982,
+          7.33612,
+          10.36092
+        ],
+        "IS": 3.0248,
+        "covered": true
+      },
+      "unconditional": {
+        "range": [
+          8.83989,
+          2.85203,
+          25.14932
+        ],
+        "IS": 22.29729,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          8.85992,
+          3.15328,
+          22.77097
+        ],
+        "IS": 19.61769,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          8.88556,
+          4.03803,
+          18.28665
+        ],
+        "IS": 14.248620000000003,
+        "covered": true
+      }
+    },
+    {
+      "trial": "PASADENA",
+      "train": [
+        "ELLDOPA",
+        "STEADY-PD III",
+        "SURE-PD3",
+        "SPARK",
+        "FAIRPARK-II",
+        "FS-ZONE",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.33,
+        0.15,
+        0.64
+      ],
+      "fixed": {
+        "range": [
+          10.4081,
+          6.91415,
+          14.05685
+        ],
+        "IS": 7.1427000000000005,
+        "covered": true
+      },
+      "unconditional": {
+        "range": [
+          10.44966,
+          2.55551,
+          31.77026
+        ],
+        "IS": 29.214750000000002,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          10.46817,
+          2.90669,
+          28.74393
+        ],
+        "IS": 25.837239999999998,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          10.53088,
+          3.90675,
+          22.88486
+        ],
+        "IS": 18.97811,
+        "covered": true
+      }
+    },
+    {
+      "trial": "SPARK",
+      "train": [
+        "ELLDOPA",
+        "STEADY-PD III",
+        "SURE-PD3",
+        "PASADENA",
+        "FAIRPARK-II",
+        "FS-ZONE",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.33,
+        0.14,
+        0.68
+      ],
+      "fixed": {
+        "range": [
+          10.42357,
+          6.85513,
+          14.16603
+        ],
+        "IS": 7.310899999999999,
+        "covered": true
+      },
+      "unconditional": {
+        "range": [
+          10.54507,
+          2.6555,
+          31.96109
+        ],
+        "IS": 29.30559,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          10.51722,
+          2.99937,
+          28.84537
+        ],
+        "IS": 25.846,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          10.49547,
+          3.79122,
+          24.69214
+        ],
+        "IS": 20.90092,
+        "covered": true
+      }
+    },
+    {
+      "trial": "FAIRPARK-II",
+      "train": [
+        "ELLDOPA",
+        "STEADY-PD III",
+        "SURE-PD3",
+        "PASADENA",
+        "SPARK",
+        "FS-ZONE",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.3,
+        0.09,
+        0.62
+      ],
+      "fixed": {
+        "range": [
+          8.44467,
+          6.67688,
+          10.12753
+        ],
+        "IS": 18.525849999999995,
+        "covered": false
+      },
+      "unconditional": {
+        "range": [
+          8.47929,
+          2.47028,
+          25.54945
+        ],
+        "IS": 23.07917,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          8.47669,
+          2.78863,
+          22.77088
+        ],
+        "IS": 19.982249999999997,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          8.44896,
+          3.7658,
+          17.47989
+        ],
+        "IS": 13.71409,
+        "covered": true
+      }
+    },
+    {
+      "trial": "FS-ZONE",
+      "train": [
+        "ELLDOPA",
+        "STEADY-PD III",
+        "SURE-PD3",
+        "PASADENA",
+        "SPARK",
+        "FAIRPARK-II",
+        "TEMPO"
+      ],
+      "log_sd": [
+        0.13,
+        0.01,
+        0.35
+      ],
+      "fixed": {
+        "range": [
+          2.80463,
+          1.20657,
+          4.33327
+        ],
+        "IS": 79.79590000000002,
+        "covered": false
+      },
+      "unconditional": {
+        "range": [
+          2.87854,
+          0.22477,
+          8.88293
+        ],
+        "IS": 8.65816,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          2.88233,
+          0.3194,
+          7.99303
+        ],
+        "IS": 7.67363,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          2.81832,
+          1.01591,
+          4.6997
+        ],
+        "IS": 65.69579,
+        "covered": false
+      }
+    },
+    {
+      "trial": "TEMPO",
+      "train": [
+        "ELLDOPA",
+        "STEADY-PD III",
+        "SURE-PD3",
+        "PASADENA",
+        "SPARK",
+        "FAIRPARK-II",
+        "FS-ZONE"
+      ],
+      "log_sd": [
+        0.32,
+        0.13,
+        0.66
+      ],
+      "fixed": {
+        "range": [
+          4.93625,
+          3.34365,
+          6.34268
+        ],
+        "IS": 2.99903,
+        "covered": true
+      },
+      "unconditional": {
+        "range": [
+          4.99766,
+          1.06484,
+          15.36006
+        ],
+        "IS": 14.29522,
+        "covered": true
+      },
+      "conditional": {
+        "range": [
+          4.98563,
+          1.24755,
+          13.81685
+        ],
+        "IS": 12.5693,
+        "covered": true
+      },
+      "loo": {
+        "range": [
+          4.96324,
+          1.73725,
+          10.44888
+        ],
+        "IS": 8.711630000000001,
+        "covered": true
+      }
+    }
+  ],
+  "updates": [
+    {
+      "trial": "PROUD",
+      "arm": "Placebo",
+      "early": 13,
+      "week": 26,
+      "measure": "change",
+      "input": -0.1,
+      "observed": 2.6,
+      "original": [
+        5.28176,
+        1.64624,
+        14.00997
+      ],
+      "updated": [
+        1.41474,
+        -0.61958,
+        3.84307
+      ],
+      "weight": 1.7677823801533639
+    },
+    {
+      "trial": "ORCHESTRA",
+      "arm": "Placebo",
+      "early": 8.66666667,
+      "week": 78,
+      "measure": "level",
+      "input": 34.7,
+      "observed": 37.9,
+      "original": [
+        36.16431,
+        24.99343,
+        57.08197
+      ],
+      "updated": [
+        35.38183,
+        25.46796,
+        46.28634
+      ],
+      "weight": 3.5526069612846345
+    },
+    {
+      "trial": "LEAP",
+      "arm": "Delayed start",
+      "early": 4,
+      "week": 40,
+      "measure": "level",
+      "input": 29,
+      "observed": 31,
+      "original": [
+        32.74619,
+        27.4676,
+        43.88665
+      ],
+      "updated": [
+        32.12249,
+        26.60419,
+        40.04099
+      ],
+      "weight": 3.256394888554044
+    }
+  ]
+}
