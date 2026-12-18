@@ -8,7 +8,7 @@ const link=(u,s)=>'<a href="'+esc(u)+'">'+esc(s)+'</a>'
 const trail=n=>link(d.nav[n],n)
 const options=(items)=>items.map((v,i)=>'<option value="'+i+'">'+esc(v)+'</option>').join('')
 const nav='<nav>'+link('index.html','Parkinson’s / Trial audit')+'<div>'+link('equations.html','Equations, explained')+'</div><select aria-label="Open study" id="jump"><option value="">Go to trial…</option>'+Object.entries(d.nav).map(([n,u])=>'<option value="'+u+'" '+(n===d.name?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></nav>'
-const foot='<footer>Retrospective research · Aggregate comparisons · No clinical use<br>'+['m12.csv','validation.json','binding.csv','cohort.json','longitudinal_forecast.json','comparison.csv','progression_forecast.json','switching.json','controls.csv','active.csv','effects.csv','null_active.csv','null_effects.csv','delayed.csv','leap_arms.csv','components.csv','forecast.json'].map(s=>link(s,s)).join('　')+'</footer>'
+const foot='<footer>Retrospective research · Aggregate comparisons · No clinical use<br>'+['m18.csv','m18_events.csv','m18_visits.csv','m18_partII.csv','m18.json','mechanisms18.json','m17.csv','m17_events.csv','m17_visits.csv','m17_partII.csv','m17.json','mechanisms17.json','m16.csv','m16_events.csv','m16_visits.csv','m16.json','mechanisms16.json','m15.csv','m15_visits.csv','m15_events.csv','m15.json','mechanisms15.json','m14.csv','m14_visits.csv','m14.json','m13.csv','m13_visits.csv','coupling.json','twin.json','m12.csv','validation.json','binding.csv','cohort.json','longitudinal_forecast.json','comparison.csv','progression_forecast.json','switching.json','controls.csv','active.csv','effects.csv','null_active.csv','null_effects.csv','delayed.csv','leap_arms.csv','components.csv','forecast.json'].map(s=>link(s,s)).join('　')+'</footer>'
 const note='<small>Observed intervals describe uncertainty in the trial estimate. The prediction range spans the middle 95% of 4,096 simulated trial results. A fixed-median discrepancy can occur even when the observation lies inside this range. Higher scores mean worse symptoms.</small>'
 function observed(r){
  return ci([r.actual,r.lo95,r.hi95])+'<small>'+ (r.level!=95?'Approx. 95% · published '+r.level+'% '+ci([r.actual,r.lo,r.hi]):esc(r.method))+'</small>'
@@ -23,11 +23,6 @@ function checks(rows,overview=false){
 function methods(){
  return '<details><summary>What is being tested?</summary><p>Error equals the simulation median minus the observed estimate. The error interval holds that median fixed. Two-sided t or approximate normal checks use the observed standard error. Holm correction is separate for eight controls, seven original active arms, seven original effects, eight additional active arms, eight additional effects and each LEAP pair. The predictive tail uses the simulated distribution, which already includes observation error. Neither test establishes equivalence.</p><p>Intervals marked published retain the study limits. For the 80% contrasts we also approximate 95% limits assuming normality. ADL means activities of daily living. UPDRS and MDS-UPDRS scales and rates are kept separate.</p></details>'
 }
-function home(){
- return latestIntro()+
- '<h2>Study pages</h2><div class="grid">'+d.studies.map(s=>'<article><div class="tag">'+esc(s.drug)+'</div><h2>'+trail(s.name)+'</h2><b>'+s.n+' randomized · '+esc(s.unit)+'</b><p>'+esc(s.endpoint)+'</p><small>'+esc(s.implementation)+'<br>'+s.count+' supplemental rows</small></article>').join('')+'</div>'+
- '<section><h2>Randomized comparisons</h2><p>Negative favors active treatment. LEAP compares early with delayed treatment. Only levodopa has a direct response model. The remaining drugs test a zero-effect assumption.</p>'+m12check(d.m12.filter(effectRow),true)+'</section>'
-}
 function study(){
  const {name:n,design:a,info:b,registry:g,obs:o}=d,leap=n=='LEAP',sure=n=='SURE-PD3'
  const sources=[link(o.paper||o.url,'Primary publication')]
@@ -40,13 +35,13 @@ function study(){
   const detail=b.details?.[i]
   return [esc(arm),num,base,...(detail?[detail.sd,detail.age_y,detail.male_pct,detail.duration]:[])]
  })
- const first='<header><div class="tag">M12 · '+esc(b.drug)+' · '+esc(b.implementation)+'</div><h1>'+esc(n)+'</h1><strong>'+a.arms.reduce((sum,r)=>sum+r[1],0)+' randomized　 /　'+esc(a.endpoint)+'　 /　'+esc(a.unit)+'</strong><p>'+'Published PPMI histories inform the M12 forecast. M11 with reported events is a retrospective reconstruction.'+'</p></header>'
+ const first='<header><div class="tag">M18 · '+esc(b.drug)+' · '+esc(drugLabel(n))+'</div><h1>'+esc(n)+'</h1><strong>'+a.arms.reduce((sum,r)=>sum+r[1],0)+' randomized　 /　'+esc(a.endpoint)+'　 /　'+esc(a.unit)+'</strong><p>'+'M18 forecasts each visit before updating the virtual cohort from published arm averages.'+'</p></header>'
  const protocol='<section><div class="grid"><div><h3>Population</h3>'+esc(b.population)+'</div><div><h3>Trial protocol</h3>'+esc(b.actual)+'</div><div><h3>Observation rule</h3>'+esc(d.policy.basis)+'</div></div><div class="sub">'+sources.join('　')+'</div>'+
  '<details><summary>Baseline, eligibility limits and measurement policy</summary>'+tab(['Arm','Randomized','Baseline',...(b.details?['SD','Age (y)','Male %','Duration']:[])],rows)+
  '<small>Arm size and mean baseline enter the simulator. Other baseline descriptors and trial eligibility are context. '+(b.details?'Duration in '+esc(b.details[0].duration_unit_background)+'. ':'')+esc(d.policy.policy)+'</small><p>'+((a.overlap??o.overlap)?'Included in the historical meta-analysis.':'No direct match in the historical arm list.')+' This is a retrospective check.</p>'+
  (g.planned||[]).map(x=>'<small>Registry primary · '+esc(x.join(' · '))+'</small>').join('')+'</details></section>'
  const plot='<section><div class="row"><h2>Change from baseline</h2><label>Study arm　<select id="arm">'+options(labels)+'</select></label></div>'+
- '<fieldset><label>Display　<select id="version"><option value="latest">M12 forecast</option><option value="primary">M11 forecast</option>'+(d.replay?'<option value="replay">M11 with reported events</option>':'')+'<option value="legacy">M10</option></select></label><label><input type="radio" name="mode" value="assigned" checked> With and without study drug</label><label><input type="radio" name="mode" value="difference"> Randomized difference</label><label><input type="radio" name="mode" value="paired"> Same cohort drug effect</label><label><input type="checkbox" id="band" checked> 95% range</label></fieldset>'+
+ '<fieldset><label>Display　<select id="version"><option value="homeostasis">M18 homeostasis</option><option value="calibrated">M17 calibrated</option><option value="plastic">M16 function and plasticity</option><option value="adaptive">M15 persistence and rescue</option><option value="joint">M14 coupled</option><option value="twin">M13 sequential</option><option value="latest">M12 forecast</option><option value="primary">M11 forecast</option>'+(d.replay?'<option value="replay">M11 with reported events</option>':'')+'<option value="legacy">M10</option></select></label><label><input type="radio" name="mode" value="assigned" checked> With and without study drug</label><label><input type="radio" name="mode" value="difference"> Randomized difference</label><label><input type="radio" name="mode" value="paired"> Same cohort drug effect</label><label><input type="checkbox" id="band" checked> 95% range</label></fieldset>'+
  '<div id="legend" class="sub"></div><div class="chart" id="graph"></div><input id="visit" aria-label="Simulation week" type="range" min="0" max="'+(a.weeks.length-1)+'" value="'+(a.weeks.length-1)+'"><div id="readout"></div><p class="sub" id="caption"></p>'+
  '<small>Simulation times include intermediate calculations. Only the gold markers are observed. '+(sure?'Registry V03 change is shown at week 12. Annual slopes are scored separately.':leap?'Week 40 arm markers show means only. Week 80 arm intervals use the reported analysis counts.':'Unobserved visits have no empirical line or imputed data.')+'</small><details><summary>All simulated visits for this arm</summary><div id="visitTable"></div></details></section>'
  let tests='<section><h2>'+(sure?'Annual rates before dopaminergic therapy':leap?'Week 80 arm changes':'Observed and simulated arm changes')+'</h2>'+note+checks(d.arms)+'<h2>'+(leap?'Early minus delayed start':'Active minus placebo')+'</h2>'+checks(d.effects)+
@@ -59,7 +54,7 @@ function study(){
  '<small>Supplemental data from '+(g.id?'registry snapshot '+g.id+' updated '+g.updated+' and ':'')+'selected paper tables. The checks above cover aligned endpoints. Other rows are context only. Coverage excludes unextracted publications, supplements and figure-only visits.</small>'+
  '<div class="row"><input id="search" type="search" aria-label="Find a study measure" placeholder="Search measures or arms"><select aria-label="Data type" id="kind"><option>All sections</option>'+[...new Set(g.rows.map(r=>r[0]))].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select><span id="count"></span></div><div id="ledger"></div>'+
  '<p>'+sources.join('　')+'</p>'+(g.references||[]).map(([id,type])=>link('https://pubmed.ncbi.nlm.nih.gov/'+id+'/',type+' · '+id)).join('　')+'</section>'
- return first+protocol+plot+newChecks()+visitChecks()+eventPanel()+bindingPanel()+markerPanel()+'<details><summary>Previous M11 results and event reconstruction</summary>'+comparison()+'</details>'+'<details><summary>Frozen M10 comparison and component checks</summary><p>'+esc(b.diagnosis)+' '+esc(b.modeled)+'</p>'+tests+'</details>'+ledger
+ return first+protocol+plot+twinPanel()+'<details><summary>M12 endpoint comparison</summary>'+newChecks()+'</details>'+'<details><summary>Historical M11–M12 event and biomarker checks</summary>'+eventPanel()+bindingPanel()+markerPanel()+'</details>'+'<details><summary>Previous M11 results and event reconstruction</summary>'+comparison()+'</details>'+'<details><summary>Frozen M10 comparison and component checks</summary><p>'+esc(b.diagnosis)+' '+esc(b.modeled)+'</p>'+tests+'</details>'+ledger
 }
 function diagnostics(){
  const a=d.arms[0]
@@ -73,7 +68,7 @@ function diagnostics(){
 function draw(){
  const w=d.design.weeks, i=+$('arm').value,j=+$('visit').value, key=document.querySelector('input[name=mode]:checked').value
  const version=$('version').value
- const selected=version=='latest'?d.latest.paths:version=='legacy'?d.paths:version=='replay'?d.replay:d.model.paths
+ const selected=version=="homeostasis"?d.homeostasis.paths:version=="calibrated"?d.calibrated.paths:version=='plastic'?d.plastic.paths:version=='adaptive'?d.adaptive.paths:version=='joint'?d.joint.paths:version=='twin'?d.twin.paths:version=='latest'?d.latest.paths:version=='legacy'?d.paths:version=='replay'?d.replay:d.model.paths
  const path=selected[i],arm=key=='assigned', diff=key=='difference',leap=d.name=='LEAP',sure=d.name=='SURE-PD3'
  const lines=[[arm?'Assigned':diff?'Randomized difference':'Paired difference',path[key],'#006e68','']]
  if(arm){
@@ -81,6 +76,12 @@ function draw(){
   if(d.name=='STEADY-PD III')lines.push(['Without rescue',path.without_medication,'#7944ad','3 4'])
   if(i)lines.push([leap?'Delayed group':'Placebo group',selected[0].assigned,'#305aa2','12 5 3 5'])
  }
+ if(version=='homeostasis'&&(arm||diff&&i))lines.push(['M17',d.calibrated.paths[i][key],'#8450ae','4 4'])
+ if(version=='calibrated'&&(arm||diff&&i))lines.push(['M16',d.plastic.paths[i][key],'#8450ae','4 4'])
+ if(version=='plastic'&&(arm||diff&&i))lines.push(['M15',d.adaptive.paths[i][key],'#8450ae','4 4'])
+ if(version=='adaptive'&&(arm||diff&&i))lines.push(['M14',d.joint.paths[i][key],'#8450ae','4 4'])
+ if(version=='joint'&&(arm||diff&&i))lines.push(['M13',d.twin.paths[i][key],'#8450ae','4 4'])
+ if(version=='twin'&&(arm||diff&&i))lines.push(['M12',d.latest.paths[i][key],'#8450ae','4 4'])
  if(version=='latest'&&(arm||diff&&i))lines.push(['M11',d.model.paths[i][key],'#85729a','4 4'])
  if(version=='primary'&&d.replay&&(arm||diff&&i))lines.push(['With reported events',d.replay[i][key],'#8c4684','4 4'])
  if(version=='legacy'&&leap&&((diff&&i)||(arm&&!i)))lines.push(['Switch scenario',diff?path.switch_effect:path.switch,'#7944ad','3 4'])
@@ -120,7 +121,7 @@ function draw(){
  $('graph').innerHTML=svg+'</svg>'
  $('legend').innerHTML=d.design.unit.replace('/year','')+'　'+lines.map(([label,,color,dash])=>'<strong style="color:'+color+'">'+(dash?'┄ ':'━ ')+label+'</strong>').join('　')+(markers.length?'　<b style="color:#946100">● Observed</b>':'')
  $('readout').innerHTML='<span><b>Week '+Number(w[j].toFixed(2))+'</b></span>'+lines.map(([label,arr])=>'<span>'+label+'　'+ci(arr[j])+'</span>').join('')
- $('caption').textContent=(diff?'Independent randomized arms share trial parameters. The contrast includes cohort differences and observation error. ':arm?'Without study drug keeps the same simulated participants, transient response and any rescue. ':'Paired change equals assigned minus no study drug in the same simulated participants. ')+
+ $('caption').textContent=(diff?'Independent randomized arms share trial parameters. The contrast includes cohort differences and observation error. ':arm?'Without study drug uses the same profiles. New M18 drug scenarios replay decisions at zero pathway transfer. ':'Paired change equals assigned minus no study drug in the same simulated participants. ')+
  (path.paired.every(v=>v.every(x=>x===0))?'The paired effect is fixed at zero here. Coincident lines overlap. ':'')+'Shading shows the first series’ pointwise 95% simulation range when enabled.'
  $('visitTable').innerHTML=tab(['Week',...lines.map(v=>v[0])],w.map((t,k)=>[Number(t.toFixed(2)),...lines.map(v=>ci(v[1][k]))]))
 }
@@ -138,9 +139,9 @@ function ledger(){
   setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
 }
-$('main').innerHTML=nav+(d.extra?extension():d.name?study():home())+foot
+$('main').innerHTML=nav+(d.name?trialMenu()+(d.extra?extension():study()):overview())+foot
 $('jump').onchange=e=>{if(e.target.value)location.href=e.target.value}
-if(d.visits?.length||d.extra){$('visitArm').onchange=visitDraw;visitDraw()}
+if(d.name){$('visitArm').onchange=twinDraw;twinDraw()}
 if(d.extra){
  if(d.registry.rows.length){$('search').oninput=ledger;$('kind').onchange=ledger;ledger()}
 }else if(d.name){
@@ -151,7 +152,7 @@ if(d.extra){
  updateMarkers()
  $('search').oninput=ledger
  $('kind').onchange=ledger
- $('arm').onchange=draw
+ $('arm').onchange=()=>{$('visitArm').value=$('arm').value;twinDraw();draw()}
  $('visit').oninput=draw
  document.querySelectorAll('fieldset input').forEach(el=>el.onchange=draw)
  draw()
@@ -159,4 +160,5 @@ if(d.extra){
 }else{
  for(const id of ['scModel','scCI','scRange','scType','scExtra'])$(id).onchange=scatter
  scatter()
+ initOverview()
 }

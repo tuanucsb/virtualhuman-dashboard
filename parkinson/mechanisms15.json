@@ -1,0 +1,743 @@
+{
+  "dose": [
+    {
+      "label": "150 / 300 mg",
+      "full": 0.7253635619454781,
+      "alternative": 0.5124584567640929,
+      "se": 0.1730265440219949,
+      "gap_se": 1.2304765513568892,
+      "observed": 1.0,
+      "ci": [
+        0.6938169105318264,
+        1.4647349651528279
+      ],
+      "status": "screened in",
+      "closer": "full"
+    },
+    {
+      "label": "600 / 300 mg",
+      "full": 1.2692222701652163,
+      "alternative": 1.9219588609169582,
+      "se": 0.2682961029498085,
+      "gap_se": 2.432896279801174,
+      "observed": 1.559322033898305,
+      "ci": [
+        1.1491615634050534,
+        2.393456389870883
+      ],
+      "status": "screened in",
+      "closer": "full"
+    }
+  ],
+  "absolute": [
+    {
+      "label": "150 mg/day",
+      "full": -1.9563474021027591,
+      "alternative": -1.3821300423295575,
+      "se": 1.272274074,
+      "gap_se": 0.4513314949253628,
+      "observed": -5.9,
+      "ci": [
+        -8.419410819,
+        -3.380589181
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "300 mg/day",
+      "full": -2.697057730409965,
+      "alternative": -2.697057730409965,
+      "se": 1.318238451,
+      "gap_se": 0.0,
+      "observed": -5.9,
+      "ci": [
+        -8.508333896,
+        -3.291666104
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "600 mg/day",
+      "full": -3.4231657353575815,
+      "alternative": -5.183634003366013,
+      "se": 1.374451951,
+      "gap_se": 1.280851081572972,
+      "observed": -9.2,
+      "ci": [
+        -11.91793388,
+        -6.482066119
+      ],
+      "status": "context",
+      "closer": null
+    }
+  ],
+  "feedback": [
+    {
+      "label": "150 mg/day",
+      "full": -1.9563474021027591,
+      "alternative": -1.9565266442001157,
+      "se": 1.272274074,
+      "gap_se": 0.0001408832428637036,
+      "observed": -5.9,
+      "ci": [
+        -8.419410819,
+        -3.380589181
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "300 mg/day",
+      "full": -2.697057730409965,
+      "alternative": -2.6975164760417343,
+      "se": 1.318238451,
+      "gap_se": 0.00034799897652908483,
+      "observed": -5.9,
+      "ci": [
+        -8.508333896,
+        -3.291666104
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "600 mg/day",
+      "full": -3.4231657353575815,
+      "alternative": -3.4238996032574054,
+      "se": 1.374451951,
+      "gap_se": 0.0005339349253278343,
+      "observed": -9.2,
+      "ci": [
+        -11.91793388,
+        -6.482066119
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    }
+  ],
+  "binding": [
+    {
+      "label": "M14 \u00b7 month 24",
+      "full": 0.5630422701309818,
+      "alternative": 0.563069616506237,
+      "se": 0.010767638041163312,
+      "gap_se": 0.002539681882934978,
+      "observed": 0.57,
+      "ci": [
+        0.5488954294393199,
+        0.59110457056068
+      ],
+      "status": "fitted",
+      "closer": null
+    },
+    {
+      "label": "Early fit \u00b7 month 24",
+      "full": 0.5710680824916098,
+      "alternative": 0.5711416879772668,
+      "se": 0.010767638041163312,
+      "gap_se": 0.00683580608631738,
+      "observed": 0.57,
+      "ci": [
+        0.5488954294393199,
+        0.59110457056068
+      ],
+      "status": "fitted",
+      "closer": null
+    },
+    {
+      "label": "M14 \u00b7 month 48",
+      "full": 0.4951112232621601,
+      "alternative": 0.49523689127324566,
+      "se": 0.013046561461068844,
+      "gap_se": 0.0096322706531173,
+      "observed": 0.49,
+      "ci": [
+        0.46442873953630504,
+        0.515571260463695
+      ],
+      "status": "fitted",
+      "closer": null
+    },
+    {
+      "label": "Early fit \u00b7 month 48",
+      "full": 0.5161259432389302,
+      "alternative": 0.5163466733454685,
+      "se": 0.013046561461068844,
+      "gap_se": 0.016918642294897954,
+      "observed": 0.49,
+      "ci": [
+        0.46442873953630504,
+        0.515571260463695
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    }
+  ],
+  "placebo": [
+    {
+      "label": "ELLDOPA",
+      "full": 7.13281,
+      "alternative": 7.22235,
+      "se": 1.075705748,
+      "gap_se": 0.08323837644864895,
+      "observed": 7.8,
+      "ci": [
+        5.654025749,
+        9.945974251
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "STEADY-PD III",
+      "full": 1.48333,
+      "alternative": 0.64039,
+      "se": 1.022977981,
+      "gap_se": 0.8240060056581023,
+      "observed": 3.26,
+      "ci": [
+        1.25,
+        5.26
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "SURE-PD3",
+      "full": 9.22651,
+      "alternative": 9.0,
+      "se": 0.7398095125,
+      "gap_se": 0.306173408388013,
+      "observed": 9.9,
+      "ci": [
+        8.4,
+        11.3
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "PASADENA",
+      "full": 10.81432,
+      "alternative": 10.80187,
+      "se": 1.2,
+      "gap_se": 0.010375000000000986,
+      "observed": 9.4,
+      "ci": [
+        7.048043219,
+        11.75195678
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "SPARK",
+      "full": 10.84236,
+      "alternative": 10.76604,
+      "se": 1.49,
+      "gap_se": 0.05122147651006648,
+      "observed": 10.78,
+      "ci": [
+        7.859653663,
+        13.70034634
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "FAIRPARK-II",
+      "full": 8.38797,
+      "alternative": 8.55915,
+      "se": 1.07144826,
+      "gap_se": 0.1597650641571824,
+      "observed": 6.3,
+      "ci": [
+        4.2,
+        8.4
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "FS-ZONE",
+      "full": 4.03568,
+      "alternative": 2.93454,
+      "se": 0.9694055682,
+      "gap_se": 1.1358919693896596,
+      "observed": 6.25,
+      "ci": [
+        4.35,
+        8.15
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "TEMPO",
+      "full": 4.96329,
+      "alternative": 5.24444,
+      "se": 0.6384423981,
+      "gap_se": 0.4403686234446531,
+      "observed": 3.9,
+      "ci": [
+        2.637524075,
+        5.162475925
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "PROUD",
+      "full": 5.03436,
+      "alternative": 5.28873,
+      "se": 0.6,
+      "gap_se": 0.4239499999999996,
+      "observed": 2.6,
+      "ci": [
+        1.424021609,
+        3.775978391
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "QE3",
+      "full": 8.02236,
+      "alternative": 7.99106,
+      "se": 0.63,
+      "gap_se": 0.04968253968254091,
+      "observed": 6.92,
+      "ci": [
+        5.68522269,
+        8.15477731
+      ],
+      "status": "context",
+      "closer": null
+    },
+    {
+      "label": "NOPARK",
+      "full": 0.43546,
+      "alternative": -1.74808,
+      "se": 0.8546075403,
+      "gap_se": 2.5550207516698182,
+      "observed": -0.27,
+      "ci": [
+        -1.95,
+        1.4
+      ],
+      "status": "context",
+      "closer": null
+    }
+  ],
+  "persistence": [
+    {
+      "label": "150 mg/day",
+      "full": -1.9563474021027591,
+      "alternative": 0.03250101524022275,
+      "se": 1.272274074,
+      "gap_se": 1.5632232535322275,
+      "observed": -5.9,
+      "ci": [
+        -8.419410819,
+        -3.380589181
+      ],
+      "status": "screened in",
+      "closer": "full"
+    },
+    {
+      "label": "300 mg/day",
+      "full": -2.697057730409965,
+      "alternative": 0.04320065899186032,
+      "se": 1.318238451,
+      "gap_se": 2.0787274011944485,
+      "observed": -5.9,
+      "ci": [
+        -8.508333896,
+        -3.291666104
+      ],
+      "status": "screened in",
+      "closer": "full"
+    },
+    {
+      "label": "600 mg/day",
+      "full": -3.4231657353575815,
+      "alternative": 0.03145119796654727,
+      "se": 1.374451951,
+      "gap_se": 2.5134504926204793,
+      "observed": -9.2,
+      "ci": [
+        -11.91793388,
+        -6.482066119
+      ],
+      "status": "screened in",
+      "closer": "full"
+    }
+  ],
+  "symptom": [
+    {
+      "label": "STEADY-PD III \u00b7 Placebo \u00b7 156 weeks",
+      "full": 92.16867,
+      "alternative": 93.37349,
+      "se": 2.471003359127601,
+      "gap_se": 0.4875833112688949,
+      "observed": 88.55421686746988,
+      "ci": [
+        82.81544650041577,
+        92.54895562423447
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "STEADY-PD III \u00b7 Isradipine \u00b7 156 weeks",
+      "full": 92.94118,
+      "alternative": 93.52941,
+      "se": 2.7163180740670554,
+      "gap_se": 0.21655416779643116,
+      "observed": 85.29411764705883,
+      "ci": [
+        79.19201765841444,
+        89.83639524956291
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "PASADENA \u00b7 Placebo \u00b7 52 weeks",
+      "full": 61.90476,
+      "alternative": 60.0,
+      "se": 4.363368042193294,
+      "gap_se": 0.43653434264109314,
+      "observed": 27.61904761904762,
+      "ci": [
+        19.972132292742213,
+        36.8457930555131
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "PASADENA \u00b7 1500 mg \u00b7 52 weeks",
+      "full": 60.95238,
+      "alternative": 59.04762,
+      "se": 4.265257298812451,
+      "gap_se": 0.44657563812863676,
+      "observed": 25.714285714285715,
+      "ci": [
+        18.31590930750738,
+        34.82694585762072
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "PASADENA \u00b7 4500 mg \u00b7 52 weeks",
+      "full": 60.37736,
+      "alternative": 59.43396,
+      "se": 4.418274361161948,
+      "gap_se": 0.21352227654597308,
+      "observed": 29.245283018867923,
+      "ci": [
+        21.433337400446607,
+        38.50892804977292
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "FAIRPARK-II \u00b7 Placebo \u00b7 36 weeks",
+      "full": 29.56989,
+      "alternative": 29.56989,
+      "se": 1.1859185799724736,
+      "gap_se": 0.0,
+      "observed": 2.6881720430107525,
+      "ci": [
+        1.1535735864609633,
+        6.13748860126023
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "FAIRPARK-II \u00b7 Deferiprone \u00b7 36 weeks",
+      "full": 29.56989,
+      "alternative": 29.03226,
+      "se": 3.039530552520901,
+      "gap_se": 0.17687928800521674,
+      "observed": 22.043010752688172,
+      "ci": [
+        16.68486067600939,
+        28.5325851621895
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "FS-ZONE \u00b7 Placebo \u00b7 44 weeks",
+      "full": 43.66197,
+      "alternative": 45.07042,
+      "se": 4.128358411947035,
+      "gap_se": 0.3411646614606173,
+      "observed": 14.084507042253522,
+      "ci": [
+        7.834202212357293,
+        24.02174928347548
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "FS-ZONE \u00b7 15 mg \u00b7 44 weeks",
+      "full": 45.83333,
+      "alternative": 45.83333,
+      "se": 3.8975597778895223,
+      "gap_se": 0.0,
+      "observed": 12.5,
+      "ci": [
+        6.71778422057362,
+        22.081053724160515
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "FS-ZONE \u00b7 45 mg \u00b7 44 weeks",
+      "full": 43.28358,
+      "alternative": 46.26866,
+      "se": 4.525620698429216,
+      "gap_se": 0.659595710492503,
+      "observed": 16.417910447761194,
+      "ci": [
+        9.422612094523263,
+        27.055262939220693
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "TEMPO \u00b7 Placebo \u00b7 26 weeks",
+      "full": 6.52174,
+      "alternative": 6.52174,
+      "se": 3.172445781778671,
+      "gap_se": 0.0,
+      "observed": 16.666666666666668,
+      "ci": [
+        11.370238105954503,
+        23.768612858416933
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "TEMPO \u00b7 1 mg \u00b7 26 weeks",
+      "full": 6.71642,
+      "alternative": 6.71642,
+      "se": 2.7237165686032374,
+      "gap_se": 0.0,
+      "observed": 11.194029850746269,
+      "ci": [
+        6.902072046809524,
+        17.648929596836282
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "TEMPO \u00b7 2 mg \u00b7 26 weeks",
+      "full": 6.81818,
+      "alternative": 6.81818,
+      "se": 3.2437456006730123,
+      "gap_se": 0.0,
+      "observed": 16.666666666666668,
+      "ci": [
+        11.271719002270123,
+        23.94688011763701
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "LEAP \u00b7 Delayed start \u00b7 22 weeks",
+      "full": 6.72646,
+      "alternative": 5.38117,
+      "se": 2.7311651886579513,
+      "gap_se": 0.49256998646099953,
+      "observed": 21.076233183856502,
+      "ci": [
+        16.23602387774849,
+        26.896064643174128
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "LEAP \u00b7 Delayed start \u00b7 40 weeks",
+      "full": 28.25112,
+      "alternative": 25.11211,
+      "se": 3.266418193800684,
+      "gap_se": 0.9609945248154408,
+      "observed": 39.01345291479821,
+      "ci": [
+        32.8491565967787,
+        45.54985377163376
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "LEAP \u00b7 Early start \u00b7 22 weeks",
+      "full": 4.95495,
+      "alternative": 5.40541,
+      "se": 0.9958304629249971,
+      "gap_se": 0.45234607372512853,
+      "observed": 2.2522522522522523,
+      "ci": [
+        0.9657747756871213,
+        5.163063964981524
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "LEAP \u00b7 Early start \u00b7 40 weeks",
+      "full": 20.27027,
+      "alternative": 24.77477,
+      "se": 2.084052975556918,
+      "gap_se": 2.161413386718862,
+      "observed": 10.81081081081081,
+      "ci": [
+        7.373126780912593,
+        15.581674826994691
+      ],
+      "status": "screened in",
+      "closer": "full"
+    },
+    {
+      "label": "ORCHESTRA \u00b7 Placebo \u00b7 78 weeks",
+      "full": 75.15152,
+      "alternative": 73.93939,
+      "se": 3.6528551660327326,
+      "gap_se": 0.33183084050837514,
+      "observed": 67.27272727272727,
+      "ci": [
+        59.7912880160828,
+        73.96819285912855
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "ORCHESTRA \u00b7 180 mg/day \u00b7 78 weeks",
+      "full": 74.6988,
+      "alternative": 74.09639,
+      "se": 3.87059947925754,
+      "gap_se": 0.155637389822509,
+      "observed": 53.6144578313253,
+      "ci": [
+        46.03230830107241,
+        61.03310439811356
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    },
+    {
+      "label": "ORCHESTRA \u00b7 360 mg/day \u00b7 78 weeks",
+      "full": 72.72727,
+      "alternative": 73.93939,
+      "se": 3.8838351000235685,
+      "gap_se": 0.31209357987228736,
+      "observed": 53.333333333333336,
+      "ci": [
+        45.73202856077471,
+        60.78295897654679
+      ],
+      "status": "below 1 SE",
+      "closer": null
+    }
+  ],
+  "withdrawal": [
+    {
+      "arm": "150 mg/day",
+      "actual": -5.9,
+      "lo": -8.419410819,
+      "hi": -3.380589181,
+      "M14": -1.40735,
+      "full": [
+        -1.95635,
+        -6.03775,
+        1.50823
+      ],
+      "fixed": [
+        -1.95632,
+        -4.99765,
+        0.98488
+      ],
+      "ld1": [
+        -2.82674,
+        -7.4804,
+        1.29344
+      ],
+      "clear": [
+        0.0325,
+        -2.76361,
+        2.83126
+      ]
+    },
+    {
+      "arm": "300 mg/day",
+      "actual": -5.9,
+      "lo": -8.508333896,
+      "hi": -3.291666104,
+      "M14": -2.01764,
+      "full": [
+        -2.69706,
+        -7.78286,
+        1.21254
+      ],
+      "fixed": [
+        -2.72466,
+        -6.03795,
+        0.30043
+      ],
+      "ld1": [
+        -3.9181,
+        -9.6932,
+        1.05501
+      ],
+      "clear": [
+        0.0432,
+        -2.84768,
+        2.82115
+      ]
+    },
+    {
+      "arm": "600 mg/day",
+      "actual": -9.2,
+      "lo": -11.91793388,
+      "hi": -6.482066119,
+      "M14": -2.7043,
+      "full": [
+        -3.42317,
+        -9.67861,
+        0.9522
+      ],
+      "fixed": [
+        -3.57009,
+        -7.25184,
+        -0.28161
+      ],
+      "ld1": [
+        -5.06664,
+        -12.22044,
+        0.8552
+      ],
+      "clear": [
+        0.03145,
+        -2.83513,
+        2.81399
+      ]
+    }
+  ]
+}

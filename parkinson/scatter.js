@@ -2,7 +2,7 @@
 const shortName={PROUD:'PROUD',NOPARK:'NOP',QE3:'QE3','ELLDOPA':'ELL','STEADY-PD III':'STEADY','SURE-PD3':'SURE','PASADENA':'PAS','SPARK':'SPK','FAIRPARK-II':'FAIR','FS-ZONE':'FS','TEMPO':'TEM','LEAP':'LEAP'}
 function scatterBox(){
  return '<section id="scatter"><h2 id="scTitle">Observed vs simulated change</h2>'+
- '<div class="row"><label>Compare　<select id="scType"><option value="arms">Study arms</option><option value="effects">Treatment effects</option></select></label><label>Simulation　<select id="scModel"><option>M12</option><option>M11</option><option>M10</option><option value="conditional">M11 with reported events</option></select></label>'+
+ '<div class="row"><label>Compare　<select id="scType"><option value="arms">Study arms</option><option value="effects">Treatment effects</option></select></label><label>Simulation　<select id="scModel"><option>M18</option><option value="frozen">M18 before updates</option><option>M17</option><option>M16</option><option>M15</option><option>M14</option><option>M13</option><option>M12</option><option>M11</option><option>M10</option><option value="conditional">M11 with reported events</option></select></label>'+
  '<label><input id="scExtra" type="checkbox" checked> Expansion</label><label><input id="scCI" type="checkbox" checked> Observed 95% CI</label>'+
  '<label><input id="scRange" type="checkbox"> Simulated 95% range</label></div>'+
  '<div id="facets" class="facets"></div><div id="lookup" aria-live="polite"></div>'+
@@ -12,18 +12,19 @@ function scatter(){
  const model=$('scModel').value, ranges=$('scRange').checked, cis=$('scCI').checked
  const units=['UPDRS points','MDS-UPDRS points','MDS-UPDRS points/year']
  const cols=['#007568','#405da9']
- const fields={M12:['pred_low','pred_high'],M11:['pred_low','pred_high'],M10:['old_lo','old_hi'],conditional:['conditional_lo','conditional_hi']}[model]
+ const fields={M18:['pred_low','pred_high'],M17:['pred_low','pred_high'],M16:['pred_low','pred_high'],M15:['pred_low','pred_high'],M14:['pred_low','pred_high'],M13:['pred_low','pred_high'],frozen:['frozen_low','frozen_high'],M12:['pred_low','pred_high'],M11:['pred_low','pred_high'],M10:['old_lo','old_hi'],conditional:['conditional_lo','conditional_hi']}[model]
  const effects=$('scType').value==='effects'
- $('scExtra').disabled=model!=='M12'
- const eligible=(model==='M12'?d.m12:d.scores).filter(r=>r.family!=='wash_in'&&effectRow(r)===effects&&r[model]!==''&&($('scExtra').checked||!r.family.startsWith('new_')))
+ const current=['M18','frozen'].includes(model)
+ $('scExtra').disabled=!current&&!['M12','M13','M14','M15','M16','M17','M18'].includes(model)
+ const eligible=(current?d.m18:model==='M17'?d.m17:model==='M16'?d.m16:model==='M15'?d.m15:model==='M14'?d.m14:model==='M13'?d.m13:model==='M12'?d.m12:d.scores).filter(r=>r.family!=='wash_in'&&effectRow(r)===effects&&r[model]!==''&&($('scExtra').checked||!r.family.startsWith('new_')))
  $('scTitle').textContent=effects?'Treatment effects · observed vs simulated':'Arm changes · observed vs simulated'
- $('scNote').textContent=(effects?'Active minus placebo. Negative favors treatment. LEAP compares early with delayed start at weeks 40 and 80. ':'LEAP contributes both treated groups at week 80. ')+ 'The diagonal marks agreement. ORCHESTRA reports absolute levels and appears separately. Click a label to open the study.'
+ $('scNote').textContent=(['M13','M14','M15','M16','M17','M18'].includes(model)?'* Uses earlier published visits. Other endpoints use baseline inputs only. ':'')+(effects?'Active minus placebo. Negative favors treatment. LEAP compares early with delayed start at weeks 40 and 80. ':'LEAP contributes both treated groups at week 80. ')+ 'The diagonal marks agreement. ORCHESTRA reports absolute levels and appears separately. Click a label to open the study.'
  $('forest').innerHTML=effects?effectPlot(eligible,model,fields,units):''
- const summary=r=>r.trial+' · '+r.arm+'　Observed '+ci([r.actual,r.lo95,r.hi95])+'　'+model+' '+ci([r[model],r[fields[0]],r[fields[1]]])+'　'+r.unit
+ const summary=r=>r.trial+' · '+r.arm+(['M13','M14','M15','M16','M17','M18'].includes(model)&&r.cutoff?' · through W'+r.cutoff:'')+'　Observed '+ci([r.actual,r.lo95,r.hi95])+'　'+model+' '+ci([r[model],r[fields[0]],r[fields[1]]])+'　'+r.unit
  const label=r=>{
   let extra=r.arm.match(/^\d+(?:\.\d+)?/)?.[0]||''
   if(r.trial==='LEAP')extra=effects?'W'+r.week:r.arm.split(' ')[0]
-  return shortName[r.trial]+(extra?' '+extra:'')
+  return shortName[r.trial]+(extra?' '+extra:'')+(['M13','M14','M15','M16','M17','M18'].includes(model)&&r.cutoff?'*':'')
  }
  function panel(unit,active){
   const family=eligible.filter(r=>r.unit===unit)
