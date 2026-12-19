@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkinson’s research agents · Technical guide | VirtualHuman</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f7;color:#153548;font:16px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:960px;padding:0 24px 45px}nav{display:flex;gap:10px 24px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid #c5dcd7}
+a{color:#00685f;text-underline-offset:3px}a:hover,a:focus-visible{color:#933b1e}header{padding:30px 0 18px}header p{font-size:18px}
+small,footer{font-size:14px;color:#486172}small{font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+h1,h2,h3{line-height:1.15;margin:0 0 14px}h1{font:normal clamp(34px,5.8vw,54px)/1.08 Georgia,serif;margin:12px 0 16px}
+h2{font-size:25px}h3{font-size:18px;margin-top:24px}p{margin:8px 0 15px}section{background:white;border:1px solid #d4e3e2;border-radius:14px;padding:26px;margin:16px 0;scroll-margin-top:12px}
+li{margin:8px 0}ol{padding-left:22px}.formula,aside{background:#eef6f5;border-left:4px solid #147268;padding:12px 16px;margin:16px 0}
+.formula{font:15px/1.75 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}aside{background:#fff3e7;border-color:#a24b21}
+.route{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.route a{font-weight:600;background:#dcefea;border-radius:5px;padding:6px 10px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th,td{border-bottom:1px solid #dce7e6;padding:9px 7px;vertical-align:top}
+th{color:#385867}td:last-child,th:last-child{text-align:right}footer{padding:12px 0}.scroll{overflow-x:auto}
+@media(max-width:600px){main{padding:0 12px 30px}section{padding:16px}nav{font-size:14px}h2{font-size:22px}.formula{font-size:13px;padding:10px}}
+@media print{body{background:white;font-size:10pt}nav,.route{display:none}main,section{padding:0;border:0}h1{font-size:25pt}h2{font-size:16pt}h2,h3{break-after:avoid}table,aside,.formula{break-inside:avoid}.formula,table{font-size:9pt}.scroll{overflow:visible}a{color:inherit}}
+</style>
+</head>
+<body><main>
+<nav aria-label="Project"><a href="index.html">← Dashboard</a><a href="parkinson/equations.html">M20 model equations</a><a href="index.html#pd-lab">Latest trial checks</a></nav>
+<header><small>VirtualHuman &nbsp; / &nbsp; Methods · Benchmark 2 · 19 Dec 2026</small>
+<h1>How the Parkinson’s agents test a gut–brain model</h1>
+<p>Can variation in how long levodopa takes to pass through the gut explain when its concentration peaks in blood plasma? Each cycle tests one change to the model against seven published study summaries.</p>
+<aside><strong>HOLD for prediction.</strong> These retrospective checks cover plasma timing. Brain concentrations, dopamine responses and individual clinical outcomes remain unverified. This work cannot guide treatment.</aside>
+<div class="route"><a href="#agents">01 Agents</a> → <a href="#transit">02 Transit</a> → <a href="#fit">03 Selection</a> → <a href="#benchmark">04 Trials</a> → <a href="#audit">05 Replay</a></div>
+</header>
+<section id="agents"><h2>01 &nbsp; How a hypothesis becomes a simulation</h2>
+<p>The <a href="parkinson/equations.html">M20 reference</a> describes the broader Parkinson’s simulator, including disease progression and treatment decisions. The timing experiment keeps M19 as its comparison so repeated runs share the same baseline. Both models use the same oral input mechanism. The older study reports on the public site identify their own model versions.</p>
+<ol>
+<li><b>Search and review.</b> A scout chooses a topic such as gastric emptying. Europe PMC supplies up to 20 PubMed records. A reviewer considers up to 12 titles, preferring papers outside the last six searches’ selections, then reads an available abstract. The registry search separately flags potential timing endpoints for review.</li>
+<li><b>Write and run.</b> The writer receives a research abstract and development measurements. It proposes a short arithmetic expression. A restricted interpreter permits numeric constants, the four inputs below, addition, subtraction and multiplication. An editor can repair a malformed proposal. The default budget is four attempts. Duplicate and invalid expressions do not enter selection.</li>
+<li><b>Choose and freeze.</b> A critic sees anonymous development measurements for up to three finalists. The system records the selected equation and baseline identifiers, computes all forecasts, then retrieves the seven registered results for scoring. The agents receive no trial errors as feedback.</li>
+</ol>
+<p>The selection process can still reflect earlier scientific knowledge. These results were available before the project began testing this benchmark. A new run does not create independent prospective evidence.</p></section>
+<section id="transit"><h2>02 &nbsp; What changes in the equations</h2>
+<div class="route"><a href="parkinson/equations.html#exposure">Gut transit</a> → <a href="parkinson/equations.html#exposure">Plasma</a> → <a href="parkinson/equations.html#dopamine">Brain levodopa</a> → <a href="parkinson/equations.html#circuit">Motor circuit</a></div>
+<h3>One multiplier per synthetic person</h3>
+<p>Let L be lag in minutes, kₐ the absorption rate per hour, CL clearance in L/h and R an indicator of an additional gastric wait. The writer combines dimensionless inputs into a multiplier s.</p>
+<div class="formula">x₁ = tanh(ln(L / 21))
+x₂ = tanh(ln(kₐ / 1.86))
+x₃ = tanh(ln(CL / 36.6))
+x₄ = R ∈ {0, 1}
+s = g(x₁, x₂, x₃, x₄)      0.65 ≤ s ≤ 1.35</div>
+<p>M19 sets s to 1. An out-of-range or nonfinite value fails the calculation. The same multiplier changes both mean transit times. For example, at nominal lag a hypothetical s of 1.10 increases the fast mean from 16.1 to 17.71 minutes and the slow mean from 86.2 to 94.82 minutes. The route fraction stays fixed for that person.</p>
+<div class="formula">z = ln(L / 21) / 0.45
+m₁ = 16.1 s exp(√ln(1 + 0.345²) z)
+m₂ = 86.2 s exp(√ln(1 + 0.152²) z)
+w = logistic(logit(0.749) + 0.996 ln(kₐ / 1.86) / 0.95)
+I(t) = w E(5, m₁, t − W) + (1 − w) E(6, m₂, t − W)</div>
+<p>E is an Erlang density with the given shape and mean in minutes, zero before arrival. The model adapts the two routes from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6132549/">Senek and colleagues</a>. About 28.9% of simulated people have an added wait W drawn from a lognormal distribution with median 30 minutes and log standard deviation 0.4, limited to 10–90 minutes. Otherwise W is zero.</p>
+<h3>Blood and brain</h3>
+<p>After converting time to hours, the solver distributes the absorbed input between central and peripheral amounts. Plasma concentration equals central amount divided by central volume. In this linear model, changing the size of a single pulse rescales concentration and preserves the time of its maximum.</p>
+<p>The dashboard traces a separate 100 mg reference pulse through 48 synthetic profiles. The brain solver advances in 2.5-minute steps. Every 15 minutes through hour four it reports mean plasma concentration in mg/L, mean brain levodopa in µM and mean extracellular dopamine change in µM against a paired simulation without exposure. The next pulse falls outside this interval.</p>
+<p><b>Why the graph and table can differ.</b> The graph averages concentrations at each time and then finds the peak. The trial calculation finds each person’s peak first. Averaging those times gives a different quantity.</p></section>
+<section id="fit"><h2>03 &nbsp; How candidates are ranked</h2>
+<p>Two panels of 2,048 simulated people use seeds 18217 and 28531. The development clock samples 0, 15, 30, 45, 60, 75, 90, 120, 150 and 180 minutes. Multiplicative measurement noise uses the next integer seed for each panel. Each panel produces three summaries.</p>
+<div class="formula">r = percentage peaking by 45 minutes
+c = median individual peak concentration (mg/L)
+a = median 0–180 min trapezoidal area (mg·min/L)
+loss = |r / 74.4 − 1| + |c / 1.80 − 1| + |a / 131 − 1|</div>
+<p>The targets come from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9837688/">Contin and colleagues</a>. The rapid-peak percentage uses 500 people. The other medians use the 413-person 100 mg subgroup. The equal weighting is a modeling choice. This loss does not represent a likelihood or a confidence interval.</p>
+<p>The larger of the two panel losses sets each candidate’s rank. The critic chooses among the three candidates with the smallest worst-panel loss, considering consistency across panels. The final trial errors play no role in that choice.</p></section>
+<section id="benchmark"><h2>04 &nbsp; Seven study checks, three different questions</h2>
+<p>All models share the same 4,096 synthetic profiles (seed 52261) and assay multipliers exp(ε), where ε is normal with mean −0.005 and standard deviation 0.10 (seed 52262). Each study uses its own post-dose sample times. The reported study size n is distinct from the simulation size.</p>
+<div class="formula">Tᵢ = earliest sampled time maximizing noisy plasma concentration for person i
+prediction = mean or median of Tᵢ, matching the registry
+MAE = sum of |prediction − reported time| / number of studies in the group</div>
+<div class="scroll" tabindex="0" role="region" aria-label="Registry outcomes in minutes"><table>
+<thead><tr><th>Registry results</th><th>Population and endpoint</th><th>n</th><th>Reported min</th></tr></thead>
+<tbody>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT00869791?tab=results">NCT00869791</a></td><td>Parkinson’s · mean</td><td>27</td><td>52.2</td></tr>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT03007888?tab=results">NCT03007888</a></td><td>Parkinson’s · mean</td><td>27</td><td>56.4</td></tr>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT01533077?tab=results">NCT01533077</a></td><td>Healthy · median</td><td>17</td><td>60.0</td></tr>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT01533116?tab=results">NCT01533116</a></td><td>Healthy · median</td><td>13</td><td>30.0</td></tr>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT02169414?tab=results">NCT02169414</a></td><td>Healthy · median</td><td>18</td><td>46.8</td></tr>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT02169479?tab=results">NCT02169479</a></td><td>Healthy · median</td><td>14</td><td>30.0</td></tr>
+<tr><td><a href="https://clinicaltrials.gov/study/NCT02170376?tab=results">NCT02170376</a></td><td>Healthy · first-dose mean</td><td>16</td><td>78.6</td></tr>
+</tbody></table></div>
+<h3>Worked example · run 51d87e083407</h3>
+<p>On 19 December 2026 at 13:58 UTC the two Parkinson’s predictions were 45.110 and 45.103 minutes. Both peaks came too early. Each trial contributes equally.</p>
+<div class="formula">(|45.110 − 52.2| + |45.103 − 56.4|) / 2 ≈ 9.19 min</div>
+<p>For comparison, M19 scored 9.26 minutes, original absorption 8.61, original absorption with lag multiplied by 0.16547 scored 10.43, and a constant 30-minute estimate scored 24.30. The new equation did not beat the strongest comparator. Two studies cannot establish general performance.</p>
+<p>The four healthy medians gave an MAE of 11.7 minutes. We retained the reported 0.78 hours (46.8 minutes) even though it falls between nominal samples. The separate <a href="https://pubmed.ncbi.nlm.nih.gov/24925090/">first-dose protocol</a> uses the placebo group on day 12 at 30, 60, 90, 120, 180, 240 and 300 minutes. The predicted mean of 44.95 minutes missed the reported 78.6 by 33.65 minutes. Pooling these endpoints would hide the difference in population, summary and sampling window.</p>
+<p>This example remains fixed. The <a href="index.html#pd-lab">live comparison table</a> shows the latest successful run. The healthy checks reuse the simulated population. Meals, medication history and departures from nominal sampling times may affect the comparison.</p></section>
+<section id="audit"><h2>05 &nbsp; How a result reaches the dashboard</h2>
+<p>Each cycle records search identifiers, candidate measurements, the frozen equation and model identifiers, forward predictions and scores. Release checks the selected candidate, reproduces all seven predictions and group errors, and replays the paired brain trajectories. Changes to a reviewed registry outcome block the live cycle for review.</p>
+<p>New leads stay outside scoring until the arm, analyte, formulation, units, sampling schedule and statistic are checked. Repeating the same studies adds no new clinical observations. An independent test would require specifying the endpoint and locking the model before seeing new results.</p>
+<p>The scheduled cycle runs on a local Mac every six hours when available. GitHub Pages serves the last successful snapshot. Routine releases update only the aggregate research section. The timestamp there indicates when that run began. The model reference and this guide are versioned separately from those measurements.</p></section>
+<footer><a href="index.html#pd-lab">View current results</a> &nbsp; · &nbsp; <a href="parkinson/equations.html">Read the model equations</a> &nbsp; · &nbsp; <a href="https://github.com/tuanucsb/virtualhuman-dashboard/commits/main/">Public version history</a></footer>
+</main></body></html>
