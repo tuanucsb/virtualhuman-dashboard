@@ -59,6 +59,15 @@
  ['Study 2 predicted median · paper clock',...alt.predictions.map(v=>number(v))],
  ['Four-study mean absolute error · registry',...[3,4,5].map(k=>number(absolute(healthy,k)))],
  ['Four-study mean absolute error · paper substitution',...alt.errors.map(v=>number(v))]])}</div>` : ''
+ const cmax=alt?.cmax || []
+ const magnitude=cmax.length ? `<section><div class="tag">Same healthy cohorts · secondary endpoints</div>
+ <h2>How high does plasma levodopa rise?</h2>
+ <p>These two placebo groups received immediate-release levodopa/carbidopa 100/25 mg. Each entry is the mean of individual peak concentrations in mg/L. The last column gives the agent’s prediction divided by the observed mean. A ratio above 1 indicates overprediction.</p>
+ ${tab(['Study · visit','Registry n','Reported','Agent','M19','Original','Ratio'],cmax.map(([id,day,n,o,a,m,r])=>[
+ linkTo(src(id),esc(id))+' · day '+day,n,number(o,4),number(a,4),number(m,4),number(r,4),number(a/o)+'×']))}
+ <details><summary>How these peaks were checked</summary>
+ <p>The first posted outcome of each registry agrees with <a href="https://doi.org/10.1111/bcp.13156">Table 5, studies 1 and 2</a>. Divide ng/mL by 1,000. Select the levodopa/carbidopa visit and exclude the later benserazide visit. The paper’s levodopa clock ends at 24 hours for study 1 and 12 hours for study 2. The first nine post-dose samples match, so predicted means can coincide when all maxima occur within those samples.</p>
+ <p>Study 1 lists 13 placebo participants with day 21 data in the registry, while the publication describes 12 completers per group. We keep the registered count and do not pool or weight these means. These are post hoc checks on the same 4,096 synthetic Parkinson’s profiles. They add no new studies, do not affect equation selection and cannot establish individual accuracy.</p></details></section>` : ''
  const compare=(name,j,i,p=1)=>[name,number(input[i],p),...['agent','M19','original'].map(k=>number(model[k][j],p))]
  const metric=(value,label)=>'<article><strong>'+value+'</strong>'+label+'</article>'
  panel.innerHTML=`
@@ -75,6 +84,7 @@
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${magnitude}
  <section><div class="tag">Two additional studies · separate exploratory checks</div>
  <h2>Where the model fails to transfer</h2>
  <p>${hsu} reports a fasting immediate-release comparison in 22 healthy volunteers. The model reuses a Parkinson’s population. The concentration row tests whether the same 100 mg pulse also produces the right peak magnitude.</p>
@@ -135,6 +145,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
+  ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])])
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
