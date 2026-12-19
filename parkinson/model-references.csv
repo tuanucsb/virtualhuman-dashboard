@@ -1,0 +1,35 @@
+id,source,locator,url
+DAT,Simuni et al. PPMI,Table 3 contralateral putamen through month 48,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
+NM,Longitudinal neuromelanin MRI,Discussion early volume decline per year,https://pmc.ncbi.nlm.nih.gov/articles/PMC8359265/
+SAA,PPMI genetic and sporadic PD,Tables 1 and 2,https://pmc.ncbi.nlm.nih.gov/articles/PMC12354789/
+GBA,Alcalay et al. PPMI,Table 1 PD columns,https://pmc.ncbi.nlm.nih.gov/articles/PMC7545591/
+LD1,Hauser et al. 2000,Results and Fig 2 LD subgroup n=15 day 1 to 8 and 8 to 15,https://pubmed.ncbi.nlm.nih.gov/10830413/
+LD2,Cilia et al. 2020,Long duration estimate at years one and two,https://pmc.ncbi.nlm.nih.gov/articles/PMC7566883/
+LD3,Nutt et al. 1995,Long duration response,https://pubmed.ncbi.nlm.nih.gov/7644063/
+LD4,Contin et al.,Table 1,https://pmc.ncbi.nlm.nih.gov/articles/PMC9837688/
+P1,Schenk et al. phase 1a,Table 3 Cmax and pharmacodynamics peak median reduction,https://pmc.ncbi.nlm.nih.gov/articles/PMC5324684/
+P2,Jankovic et al. phase 1b,PK and figures 2 and 3,https://pmc.ncbi.nlm.nih.gov/articles/PMC6233845/
+P3,PASADENA design,Dose rationale and titration,https://pmc.ncbi.nlm.nih.gov/articles/PMC8518716/
+P4,Antibody binding comparison,Reported and measured fibrillar affinity,https://pmc.ncbi.nlm.nih.gov/articles/PMC12098740/
+MB,Historical PD pooled model,Table 2,https://doi.org/10.1002/mds.29514
+REL,Evers et al.,"Evers et al., Table 2, n=423. MDS-UPDRS I, II and III OFF. Variances in points squared.",https://doi.org/10.1002/mds.27790
+PACE,PPMI progression subtypes,"PPMI, Tables 1 and 2. Adjusted rates in points per year and 95% limits. Columns Part II and Part III.",https://www.nature.com/articles/s41746-024-01175-9
+GEN,Genotype strata,Annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
+SEN,Senek et al.,Table 2 · levodopa transit parameters,https://pmc.ncbi.nlm.nih.gov/articles/PMC6132549/
+MAO,MAO isoforms,Animal mechanism only,https://pubmed.ncbi.nlm.nih.gov/34244591/
+JP,Hattori et al.,26-week 1 mg monotherapy contrast,https://pubmed.ncbi.nlm.nih.gov/30205936/
+CN,Chinese rasagiline monotherapy,Total score arm contrast,https://pmc.ncbi.nlm.nih.gov/articles/PMC6282325/
+IRON,Deferiprone pilot,Caudate T2* proxy,https://pmc.ncbi.nlm.nih.gov/articles/PMC5431100/
+TAV,Tavapadon assays,In vitro D1 and D5 signaling,https://pmc.ncbi.nlm.nih.gov/articles/PMC10909821/
+PHASE,Tavapadon phase II,Week 15 motor effect and 90% interval,https://pmc.ncbi.nlm.nih.gov/articles/PMC7066585/
+DETECT,PPMI persistence,Detection subgroup,https://pubmed.ncbi.nlm.nih.gov/42104878/
+MCID,Part II change threshold,Meaningful worsening,https://pubmed.ncbi.nlm.nih.gov/28218413/
+COX,PPMI treatment initiation,Table 5 · baseline Cox coefficient,https://pmc.ncbi.nlm.nih.gov/articles/PMC4931714/
+HSU,Hsu et al.,"Table 1 · levodopa block, fasting IR 25/100",https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/
+GEBT,Camicinal study,Methods and limitations · meal and sampling,https://pmc.ncbi.nlm.nih.gov/articles/PMC5838770/
+KID,Levodopa pharmacokinetics review,Excretion of levodopa · secondary source for 10% scenario,https://makhillpublications.co/files/published-files/mak-rjbs/2012/1-23-30.pdf#page=3
+GEBT-R,Delayed emptying · trial register,Baseline rows of outcome 5,https://clinicaltrials.gov/study/NCT01602549?tab=results
+ADAGIO,ADAGIO,NCT00256204,https://doi.org/10.1056/NEJMoa0809335
+TEMPO-1,TEMPO-1,NCT04201093,https://pubmed.ncbi.nlm.nih.gov/41860533/
+PADOVA,PADOVA,NCT04777331,https://pubmed.ncbi.nlm.nih.gov/42208564/
+PRESTO,PRESTO,NCT00203034,https://jamanetwork.com/journals/jamaneurology/fullarticle/787759

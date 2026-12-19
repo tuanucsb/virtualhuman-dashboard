@@ -1,0 +1,131 @@
+/* The M20 and archived M18 dashboards share this offline, aggregate-only panel. */
+;(() => {
+ const data = window.pdResearch
+ const menu = document.querySelector('.switcher')
+ if (!menu || !data || document.getElementById('research')) return
+ const number = (v,p=2) => Number(v).toFixed(p)
+ const absolute = (rows,k) => rows.reduce((sum,r)=>sum+Math.abs(r[k]-r[2]),0)/rows.length
+ const pd = data.rows.slice(0,2), healthy = data.rows.slice(2,6)
+ const delta = absolute(pd,3)-absolute(pd,5)
+ const linkTo = (url,label) => '<a href="'+url+'">'+label+'</a>'
+ const guide = linkTo('model-guide.html','Model derivations & data')
+ const evidence = linkTo('model-guide.html#checks','Clinical evidence')
+ const src = id => 'https://clinicaltrials.gov/study/'+id+'?tab=results'
+ const css = document.createElement('style')
+ css.textContent = `
+ .labNav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+ .labNav a{padding:10px 15px;border-radius:7px;background:#e0f0ee;font-weight:650;text-decoration:none}
+ .labNav a:first-child{background:#006e68;color:white}
+ .labNav small{margin-left:auto}.labNav a:hover{text-decoration:underline}
+ #research .labMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:18px 0}
+ #research .labMetrics article{margin:0;padding:14px;border-top:3px solid #08796e}
+ #research .labMetrics strong{font-size:26px;display:block;font-variant-numeric:tabular-nums}
+ #research .plotGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+ #research .plotGrid article{margin:0;background:#f6fafa;border-radius:10px;padding:14px}
+ #research .plotGrid h3{margin:0}#research svg{font-size:12px}
+ #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
+ #research input{min-width:110px;flex:1;accent-color:#006e68}
+ #research .read{display:block;font-size:15px;font-weight:600;color:#006e68}
+ #research td,#research th{text-align:right}#research th:first-child,#research td:first-child{text-align:left}
+ #research .method{font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+ #research p{max-width:100ch}#research summary{font-weight:650}#research .labTable{max-height:460px}
+ @media(max-width:650px){.labNav small{margin:0}.labNav a{font-size:14px;padding:8px 10px}}
+ `
+ document.head.append(css)
+ sections18.research='Agent results'
+ menu.insertAdjacentHTML('afterbegin','<a href="#research" data-panel="research">Agent results</a>')
+ const nav = document.createElement('div')
+ nav.className='labNav'
+ nav.innerHTML=guide+linkTo('equations.html','M20 equations')+linkTo('#research','Nine study checks ↓')+evidence+
+  '<small>Agent update · '+esc(data.stamp)+'</small>'
+ document.querySelector('.intro18').before(nav)
+ const panel=document.createElement('div')
+ panel.className='panel18'
+ panel.id='research'
+ panel.hidden=location.hash!=='#research'
+ const hsu=linkTo('https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/','Hsu et al. · Table 1')
+ const study=linkTo(src('NCT01602549'),'NCT01602549')
+ const input=data.observed, model=data.challenge
+ const labels=['Stomach · fraction remaining','Small intestine · in transit','Plasma levodopa','Renal removal · cumulative','Brain levodopa','Extracellular dopamine']
+ const units=['%','%','mg/L','mg','µM','µM']
+ const timing=data.rows.map(([id,n,o,a,m,r],i)=>[
+    linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
+    n,number(o),number(a),number(m),number(r),number(a-o)])
+ const compare=(name,j,i,p=1)=>[name,number(input[i],p),...['agent','M19','original'].map(k=>number(model[k][j],p))]
+ const metric=(value,label)=>'<article><strong>'+value+'</strong>'+label+'</article>'
+ panel.innerHTML=`
+ <header><div class="tag">Agent run ${esc(data.version)} · ${esc(data.stamp)} · Research hold</div>
+ <h2>When does levodopa peak in plasma?</h2>
+ <p>Agents tested ${data.models} equations after retrieving ${data.papers} literature records and ${data.trials} registry matches. ${data.pending} additional timing leads await review. These seven reference studies and two separate challenges evaluate acute exposure. They are separate from the long-term M20 trial reports.</p></header>
+ <div class="labMetrics">
+ ${metric(number(absolute(pd,3))+' min','Agent · Parkinson’s mean absolute error')}
+ ${metric(number(absolute(pd,4))+' min','M19 · same two trials')}
+ ${metric(number(absolute(pd,5))+' min','Original absorption · same trials')}
+ ${metric(number(absolute(healthy,3))+' min','Agent · four healthy medians')}</div>
+ <section><h2>Seven reference studies</h2>
+ <p>The agent’s average error for the Parkinson’s pair was ${number(Math.abs(delta))} minutes ${delta>0?'higher':delta<0?'lower':'different'} than the original model’s. Each trial uses its own sampling times. Negative signed error means the predicted peak was early. All times are in minutes.</p>
+ ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
+ <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small></section>
+ <section><div class="tag">Two additional studies · separate exploratory checks</div>
+ <h2>Where the model fails to transfer</h2>
+ <p>${hsu} reports a fasting immediate-release comparison in 22 healthy volunteers. The model reuses a Parkinson’s population. The concentration row tests whether the same 100 mg pulse also produces the right peak magnitude.</p>
+ ${tab(['Healthy volunteers','Observed','Agent','M19','Original'],[compare('Median peak time · min',0,0),compare('Mean peak concentration · mg/L',1,1,3)])}
+ <p>${study} selected participants with delayed gastric emptying. Both values below are <b>before treatment</b>. The groups are identified by later assignment. Simulating only profiles with an extra gastric wait tests a selection hypothesis.</p>
+ ${tab(['Baseline median · min','Observed','Agent','M19','Original'],[compare('Placebo group · n = 17',3,2),compare('Camicinal group · n = 35',3,3)])}
+ <p>For the agent, selecting retained profiles moves the median from ${model.agent[2]} to ${model.agent[3]} minutes. The flag does not reproduce a measured gastric half-time of at least 70 minutes. Actual medication and the test meal are unresolved. The original model ignores the wait.</p>
+ <details><summary>Extraction and sampling assumptions</summary>
+ <p>Hsu’s levodopa row gives 1.0 h and 1,094 ng/mL, converted by multiplying hours by 60 and dividing ng/mL by 1,000. Samples at 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 600 and 720 minutes. The carbidopa row is excluded.</p>
+ <p>The fifth registered outcome gives 1.50 and 2.00 h at baseline. Counts come from the baseline row. The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5838770/">study report</a> describes 30-minute sampling over four hours, so we use a nominal grid from 30 to 240 minutes. Neither challenge enters model selection. Both were known before testing.</p></details></section>
+ <section><div class="tag">Paired simulation · 48 synthetic profiles</div>
+ <h2>From the stomach to the brain</h2>
+ <p>Compare the reference model <b style="color:#006e68">― solid teal</b> with <b style="color:#964316">┅ dashed orange</b> after halving the assumed renal clearance. Overlapping lines indicate little or no change. The time slider reads the same profiles in both scenarios.</p>
+ <label class="control">Time after pulse <input type="range" id="organTime" min="0" max="16" value="4" step="1"><b id="minute"></b></label>
+ <div class="plotGrid">${labels.map((name,j)=>'<article><h3>'+name+'</h3><div id="plot'+j+'"></div></article>').join('')}</div>
+ <details><summary>Equations, assumptions and conservation check</summary>
+ <p>Each oral route assigns its first Erlang stage to the stomach and the remaining stages to intestinal transit. The anatomical split is hypothetical. Percentages track the bioavailable input. Cumulative renal removal counts unchanged parent compound in this model. Brain concentrations are downstream readouts without feedback to systemic mass.</p>
+ <pre class="method">S = Σ wᵣ exp(−λᵣ max(t−W,0))
+Intestine = 1 − S − cumulative absorbed fraction
+CL′ = CL × (0.90 + 0.10 r)     r = 1 or 0.5
+dU/dt = 0.10 r CL × plasma concentration
+dP/dt = 0.35 A − 0.45 P
+Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
+ <p>The renal share is an illustrative assumption informed by a <a href="https://makhillpublications.co/files/published-files/mak-rjbs/2012/1-23-30.pdf#page=3">pharmacokinetic review</a>. The remaining 90% groups nonrenal processes together. Halving the renal component changes overall clearance by 5%. This is a sensitivity test, with no mapping to kidney disease stages.</p>
+ <p>Maximum absolute residual across profiles, scenarios and sampled times was ${number(Math.max(data.base.residual_mg,data.reduced.residual_mg),6)} mg, using 0.25-minute numerical integration. Mass balance checks the calculation only. No kidney or brain measurements were fitted here.</p></details>
+ <p><button type="button" id="downloadSeries">Download paired curves · CSV</button> <button type="button" id="downloadChecks">Download study checks · CSV</button></p></section>
+ <p>${guide} · ${evidence} · ${linkTo('equations.html#exposure','Oral exposure equations')}</p>`
+ menu.after(panel)
+ const plot=()=>{
+  const i=Number($('organTime').value)
+  $('minute').textContent=i*15+' min'
+  $('organTime').setAttribute('aria-valuetext',i*15+' minutes')
+  labels.forEach((name,j)=>{
+   const a=data.base.curves[j],b=data.reduced.curves[j],low=j===5?Math.min(...a,...b):0,high=Math.max(...a,...b)
+   const x=n=>28+16*n,y=v=>93-(v-low)*70/Math.max(high-low,1e-10)
+   const path=v=>v.map((point,k)=>x(k)+','+y(point)).join(' ')
+   const val=v=>number(v,j===5?5:j<2?1:3)
+   $('plot'+j).innerHTML=`<svg viewBox="0 0 308 120" role="img" aria-label="${name}, from ${val(low)} to ${val(high)} ${units[j]}">
+   <text x="4" y="14">${val(low)}–${val(high)} ${units[j]}</text>
+   <path d="M28 93H284 M${x(i)} 20V93" fill="none" stroke="#91a9b3"/>
+   <polyline fill="none" stroke="#006e68" stroke-width="3" points="${path(a)}"/>
+   <polyline fill="none" stroke="#a44612" stroke-width="2" stroke-dasharray="5 4" points="${path(b)}"/>
+   <circle cx="${x(i)}" cy="${y(a[i])}" r="4" fill="#006e68"/>
+   <text x="4" y="111">0 h</text><text x="144" y="111">2 h</text><text x="266" y="111">4 h</text></svg>
+   <span class="read">${val(a[i])} → ${val(b[i])} ${units[j]}</span>`
+  })
+ }
+ $('organTime').oninput=plot
+ plot()
+ function save(name,rows){
+   const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
+   a.download=name+'-'+data.version+'.csv'
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
+ $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original'],
+  ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
+  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])])
+ if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
+})()
