@@ -51,6 +51,14 @@
  const timing=data.rows.map(([id,n,o,a,m,r],i)=>[
     linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
     n,number(o),number(a),number(m),number(r),number(a-o)])
+ const alt=data.sensitivity
+ const sensitivity=alt ? `<div class="note"><b>Two sources disagree · NCT02169414</b>
+ <p>The registry labels 0.78 hours (46.8 minutes) as the median. The <a href="https://doi.org/10.1111/bcp.13156">publication, Table 5</a> gives 0.50 hours (30 minutes) for the same day 11 placebo comparison. The registered clock ends at 24 hours. The paper gives a 12-hour levodopa clock for Study 2.</p>
+ <p>The table above retains the registry value. This post hoc check repeats the calculation with the paper’s sampling schedule and reported median. It uses the same synthetic profiles and noise at shared times. Neither source changes the Parkinson’s results or counts as a new trial.</p>
+ ${tab(['Healthy volunteers · minutes','Agent','M19','Original'],[
+ ['Study 2 predicted median · paper clock',...alt.predictions.map(v=>number(v))],
+ ['Four-study mean absolute error · registry',...[3,4,5].map(k=>number(absolute(healthy,k)))],
+ ['Four-study mean absolute error · paper substitution',...alt.errors.map(v=>number(v))]])}</div>` : ''
  const compare=(name,j,i,p=1)=>[name,number(input[i],p),...['agent','M19','original'].map(k=>number(model[k][j],p))]
  const metric=(value,label)=>'<article><strong>'+value+'</strong>'+label+'</article>'
  panel.innerHTML=`
@@ -65,7 +73,8 @@
  <section><h2>Seven reference studies</h2>
  <p>The agent’s average error for the Parkinson’s pair was ${number(Math.abs(delta))} minutes ${delta>0?'higher':delta<0?'lower':'different'} than the original model’s. Each trial uses its own sampling times. Negative signed error means the predicted peak was early. All times are in minutes.</p>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
- <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small></section>
+ <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
+ ${sensitivity}</section>
  <section><div class="tag">Two additional studies · separate exploratory checks</div>
  <h2>Where the model fails to transfer</h2>
  <p>${hsu} reports a fasting immediate-release comparison in 22 healthy volunteers. The model reuses a Parkinson’s population. The concentration row tests whether the same 100 mg pulse also produces the right peak magnitude.</p>
@@ -126,6 +135,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
+  ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])])
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
