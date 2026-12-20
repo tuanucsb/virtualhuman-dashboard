@@ -36,7 +36,7 @@
  menu.insertAdjacentHTML('afterbegin','<a href="#research" data-panel="research">Agent results</a>')
  const nav = document.createElement('div')
  nav.className='labNav'
- nav.innerHTML=guide+linkTo('equations.html','M20 equations')+linkTo('#research','Nine study checks ↓')+evidence+
+ nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research','Nine study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
  const panel=document.createElement('div')
@@ -46,8 +46,8 @@
  const hsu=linkTo('https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/','Hsu et al. · Table 1')
  const study=linkTo(src('NCT01602549'),'NCT01602549')
  const input=data.observed, model=data.challenge
- const labels=['Stomach · fraction remaining','Small intestine · in transit','Plasma levodopa','Renal removal · cumulative','Brain levodopa','Extracellular dopamine']
- const units=['%','%','mg/L','mg','µM','µM']
+ const labels=['Stomach · fraction remaining','Small intestine · in transit','Plasma levodopa','Renal removal · model units','Brain levodopa','Extracellular dopamine']
+ const units=['%','%','mg/L','mg equiv.','µM','µM']
  const timing=data.rows.map(([id,n,o,a,m,r],i)=>[
     linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
     n,number(o),number(a),number(m),number(r),number(a-o)])
@@ -68,6 +68,26 @@
  <details><summary>How these peaks were checked</summary>
  <p>The first posted outcome of each registry agrees with <a href="https://doi.org/10.1111/bcp.13156">Table 5, studies 1 and 2</a>. Divide ng/mL by 1,000. Select the levodopa/carbidopa visit and exclude the later benserazide visit. The paper’s levodopa clock ends at 24 hours for study 1 and 12 hours for study 2. The first nine post-dose samples match, so predicted means can coincide when all maxima occur within those samples.</p>
  <p>Study 1 lists 13 placebo participants with day 21 data in the registry, while the publication describes 12 completers per group. We keep the registered count and do not pool or weight these means. These are post hoc checks on the same 4,096 synthetic Parkinson’s profiles. They add no new studies, do not affect equation selection and cannot establish individual accuracy.</p></details></section>` : ''
+ const auc=alt?.auc || []
+ const studyTable='https://doi.org/10.1111/bcp.13156'
+ const areaLabels={
+  NCT01533116:['Study 1 · day 21',studyTable,''],
+  NCT02169414:['Study 2 · day 11',studyTable,18],
+  PMC5032972:['Hsu · fasting', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/',22]
+ }
+ const totalArea=auc.length ? `<section><div class="tag">Three existing healthy cohorts · post hoc</div>
+ <h2>Can changing gut transit fix total exposure?</h2>
+ <p>Changing transit moves levodopa earlier or later. With a fixed dose and clearance, it preserves the total area under the plasma curve (AUC). The agent, M19 and original absorption models share the same total within each panel.</p>
+ ${tab(['100 mg immediate release','Reported mean','Simulated mean','Relative error'],auc.map(([id,o,a])=>[
+ linkTo(areaLabels[id][1],areaLabels[id][0]),number(o,4),number(a,4),number(100*(a/o-1),1)+'%']))}
+ <small>Mean AUC from dose to infinity in mg·h/L. Positive errors indicate overprediction. The model uses Parkinson’s profiles for all three healthy cohorts. These checks do not measure clinical response.</small>
+ <details><summary>Calculation, data sources and limits</summary>
+ <p>Central and peripheral exchange cancels when adding their balances. Drug remaining in both compartments approaches zero. Each route delivers its entire modeled input, so the area for each profile equals the effective input divided by apparent clearance.</p>
+ <pre class="method">AUCᵢ = 100 mg × Frelᵢ / CLappᵢ
+Mean AUC = sum of individual areas / 4,096
+Relative error = 100 × (simulated / reported − 1)</pre>
+ <p>Frel is a relative exposure multiplier and can exceed one. CLapp is apparent oral clearance in L/h. This check cannot separate these factors. The model integrates a continuous single-dose curve without assay noise. Published areas use sampled concentrations with extrapolation. Finite three-hour development areas and last-measurable areas are different endpoints.</p>
+ <p><a href="${studyTable}">Table 5</a> supplies the placebo levodopa/carbidopa rows. Sampling ends at 24 hours for Study 1 and 12 hours for Study 2. Study 1’s registry lists only the truncated area, so its AUC to infinity comes from the paper and we omit an uncertain endpoint count. <a href="${src('NCT02169414')}">Study 2’s third registered outcome</a> agrees with its paper. ${hsu} supplies the 12-hour fasting comparison. Divide ng·h/mL by 1,000 to obtain mg·h/L. The first two rows reuse the timing panel. Hsu uses its separate simulation seed.</p></details></section>` : ''
  const compare=(name,j,i,p=1)=>[name,number(input[i],p),...['agent','M19','original'].map(k=>number(model[k][j],p))]
  const metric=(value,label)=>'<article><strong>'+value+'</strong>'+label+'</article>'
  panel.innerHTML=`
@@ -85,6 +105,7 @@
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${magnitude}
+ ${totalArea}
  <section><div class="tag">Two additional studies · separate exploratory checks</div>
  <h2>Where the model fails to transfer</h2>
  <p>${hsu} reports a fasting immediate-release comparison in 22 healthy volunteers. The model reuses a Parkinson’s population. The concentration row tests whether the same 100 mg pulse also produces the right peak magnitude.</p>
@@ -101,7 +122,7 @@
  <label class="control">Time after pulse <input type="range" id="organTime" min="0" max="16" value="4" step="1"><b id="minute"></b></label>
  <div class="plotGrid">${labels.map((name,j)=>'<article><h3>'+name+'</h3><div id="plot'+j+'"></div></article>').join('')}</div>
  <details><summary>Equations, assumptions and conservation check</summary>
- <p>Each oral route assigns its first Erlang stage to the stomach and the remaining stages to intestinal transit. The anatomical split is hypothetical. Percentages track the bioavailable input. Cumulative renal removal counts unchanged parent compound in this model. Brain concentrations are downstream readouts without feedback to systemic mass.</p>
+ <p>Each oral route assigns its first Erlang stage to the stomach and the remaining stages to intestinal transit. The anatomical split is hypothetical. Percentages track the bioavailable input. Cumulative renal removal tracks a share of apparent clearance in model-equivalent mg. Relative availability can exceed one, so this curve cannot predict measured urinary mass. Brain concentrations are downstream readouts without feedback to systemic mass.</p>
  <pre class="method">S = Σ wᵣ exp(−λᵣ max(t−W,0))
 Intestine = 1 − S − cumulative absorbed fraction
 CL′ = CL × (0.90 + 0.10 r)     r = 1 or 0.5
@@ -145,6 +166,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
+  ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])])
