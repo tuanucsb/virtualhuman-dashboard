@@ -36,7 +36,7 @@
  menu.insertAdjacentHTML('afterbegin','<a href="#research" data-panel="research">Agent results</a>')
  const nav = document.createElement('div')
  nav.className='labNav'
- nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research','Nine study checks ↓')+evidence+
+ nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',data.sensitivity?.b14?'Ten study checks ↓':'Nine study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
  const panel=document.createElement('div')
@@ -53,15 +53,24 @@
     n,number(o),number(a),number(m),number(r),number(a-o)])
  const alt=data.sensitivity
  const ipx=alt?.pd_exposure || []
+ const b14=alt?.b14 || []
  const fda='https://www.accessdata.fda.gov/drugsatfda_docs/nda/2025/217186Orig1s000ClinPharmR.pdf#page=38'
+ const table18=fda.replace('#page=38','#page=42')
  const pdLabels={peak:'Peak · mg/L',area:'AUC to infinity · mg·h/L'}
- const pdMagnitude=ipx.length ? `<section><div class="tag">Advanced Parkinson’s disease · NCT03007888</div>
+ const pdRows=(id,rows)=>rows.map(([key,n,o,sd,...v])=>[
+ id+'<small>'+pdLabels[key]+'</small>',n,number(o,3)+' ± '+number(sd,3),...v.map(z=>number(z,3)),
+ (v[0]>o?'+':'')+number(100*(v[0]/o-1),1)+'%'])
+ const pdMagnitude=ipx.length ? `<section><div class="tag">Advanced Parkinson’s disease · single-dose comparisons</div>
  <h2>Does the model reproduce peak and total exposure?</h2>
- <p>In the immediate-release arm, the agent’s mean peak was ${number(100*(ipx[0][4]/ipx[0][2]-1),1)}% above the reported mean. Its total exposure was ${number(100*(ipx[1][4]/ipx[1][2]-1),1)}% higher. Both comparisons use the equivalent of 100 mg of levodopa.</p>
- ${tab(['Day 1 · first dose','n','Mean ± SD','Agent','M19','Original'],ipx.map(([key,n,o,sd,...v])=>[
- pdLabels[key],n,number(o,3)+' ± '+number(sd,3),...v.map(z=>number(z,3))]))}
- <p>Changing relative availability by the same factor for every profile scales both means equally. That alone cannot match both reported means exactly. The endpoint counts differ, and the data cannot establish a cause. These retrospective checks reuse one timing trial and do not test clinical benefit.</p>
- <details><summary>Source rows, normalization and sampling</summary>
+ <p>Each immediate-release comparison uses the equivalent of 100 mg of levodopa. Agent error is 100 × (simulated mean / reported mean − 1). Positive values indicate overprediction.</p>
+ ${tab(['Study · endpoint','n','Reported mean ± SD','Agent','M19','Original','Agent error'],[
+ ...pdRows('NCT03007888',ipx),...pdRows('NCT02271503',b14)])}
+ ${b14.length?`<p>The agent’s peak is ${b14[0][4]>b14[0][2]&&ipx[0][4]>ipx[0][2]?'high in both studies':'shown for each study'}. Its total exposure falls between the two reported means. Both simulations use the same 4,096 profiles. Sampling times differ, so peak estimates can differ slightly. Total area is independent of the sampling schedule in this model.</p>`:''}
+ <p>Changing relative availability by a common factor scales peak and area together. The data cannot identify a cause for the discrepancies. These retrospective comparisons stay outside model selection and do not test clinical benefit.</p>
+ ${b14.length?`<details><summary>NCT02271503 · additional crossover study · 10 hours</summary>
+ <p><a href="https://clinicaltrials.gov/study/NCT02271503">IPX203-B14-02</a> is a separate trial with no posted registry results. The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7654938/">primary report</a> describes 26 randomized participants and 25 who completed all treatments. The <a href="${table18}">FDA review, Table 18</a> reports the immediate-release means and standard deviations for the pharmacokinetic analysis set of 24. The paper’s unadjusted mean peak of 2,492 ng/mL is for varying doses.</p>
+ <p><a href="${fda.replace('#page=38','#page=39')}">Table 15 and sampling methods</a> specify the usual fasted morning levodopa dose of 100, 150, 200 or 250 mg with carbidopa in a 1 to 4 ratio. Blood draws were scheduled before dosing, every 30 minutes through eight hours, then at ten hours. Rescue ended sampling. The simulation uses the full schedule and zero predose concentration. We average individual sampled maxima with assay noise and compute continuous area without noise. Divide the published ng/mL and ng·h/mL values by 1,000. No peak-time value from this study enters the seven-study table.</p></details>`:''}
+ <details><summary>NCT03007888 · day 1 of the timing trial · 8 hours</summary>
  <p><a href="${fda}">FDA clinical pharmacology review, Table 14</a> gives the dose-normalized levodopa means and standard deviations for immediate-release carbidopa/levodopa in IPX203-B16-01. One profile lacked enough samples to extrapolate total area. Divide ng/mL and ng·h/mL by 1,000 for the units above. The <a href="${src('NCT03007888')}">registry, outcomes 1 and 5</a> gives unadjusted values for varying doses. Its overall group size of 27 does not replace the area count of 26.</p>
  <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6791502/">crossover study</a> used participants’ established morning regimens after an overnight fast. The mean morning levodopa dose was 159 mg. The registry lists predose and 30, 60, 90, 120, 150, 180, 240, 300, 330, 360, 390, 420, 450 and 480 minutes. The simulation starts at zero and averages noisy individual maxima on this grid over 4,096 profiles. Area uses the exact single-dose integral below. Rescue was permitted, and the simulation omits rescue, residual medication and individual sampling gaps. Both endpoints stay outside equation selection.</p></details></section>` : ''
  const sensitivity=alt ? `<div class="note"><b>Two sources disagree · NCT02169414</b>
@@ -105,7 +114,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  panel.innerHTML=`
  <header><div class="tag">Agent run ${esc(data.version)} · ${esc(data.stamp)} · Research hold</div>
  <h2>When does levodopa peak in plasma?</h2>
- <p>Agents tested ${data.models} equations after retrieving ${data.papers} literature records and ${data.trials} registry matches. ${data.pending} additional timing leads await review. These seven reference studies and two separate challenges evaluate acute exposure. They are separate from the long-term M20 trial reports.</p></header>
+ <p>Agents tested ${data.models} equations after retrieving ${data.papers} literature records and ${data.trials} registry matches. ${data.pending} additional timing leads await review. Seven timing studies and ${b14.length?'three':'two'} additional studies evaluate acute exposure. They are separate from the long-term M20 trial reports.</p></header>
  <div class="labMetrics">
  ${metric(number(absolute(pd,3))+' min','Agent · Parkinson’s mean absolute error')}
  ${metric(number(absolute(pd,4))+' min','M19 · same two trials')}
@@ -180,6 +189,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
+  ...b14.map(([key,n,o,sd,...v])=>[table18,'Table 18 NCT02271503 PD single dose IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
