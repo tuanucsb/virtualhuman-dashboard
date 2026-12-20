@@ -52,6 +52,27 @@
     linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
     n,number(o),number(a),number(m),number(r),number(a-o)])
  const alt=data.sensitivity
+ const dev=alt?.development
+ const contin='https://doi.org/10.3233/JPD-223374'
+ const methods=['Agent','M19','Original','Lag only']
+ const devRows=dev ? dev.panels.flatMap((rows,i)=>rows.map(([n,peak,area],j)=>
+   [i+1,methods[j],dev.size,n,100*n/dev.size,peak,area])) : []
+ const devCheck=dev ? `<section><div class="tag">Development data · separate from trial scores</div>
+ <h2>Do faster peaks also reach higher concentrations?</h2>
+ <p>Contin and colleagues grouped patients by when plasma levodopa peaked. The group peaking by 45 minutes had a 33% higher median peak and a 10% higher median three-hour exposure after adjusting for dose per kilogram. The model can reproduce the fraction peaking early while missing the difference between groups.</p>
+ ${tab(['Source','Peak by 45 min','Peak difference','3 h area difference'],[
+ ['Contin · 500 people',...dev.reference.map(x=>number(x,1)+'%')],
+ ...methods.map((method,j)=>[method,...[0,1,2].map(k=>dev.panels.map(rows=>
+ number(k===0?100*rows[j][k]/dev.size:rows[j][k],1)+'%').join(' / '))])])}
+ <small>Pairs show simulation panels 1 / 2, each with ${dev.size.toLocaleString('en-US')} profiles. They are separate simulations, not uncertainty intervals. Lag only changes the original absorption delay.</small>
+ <details><summary>Derivation, sources and assumptions</summary>
+ <p><a href="${contin}">Contin et al., Figure 4 and Discussion</a> report rounded contrasts in a mixed parkinsonism cohort. Participants took their usual first morning dose with carbidopa or benserazide after an overnight fast and 12-hour washout. The study included a low-protein breakfast at 75–90 minutes. The simulation uses a single 100 mg pulse and omits breakfast.</p>
+ <p>On each profile, find the first maximum at 0, 15, 30, 45, 60, 75, 90, 120, 150 or 180 minutes. Compute area by joining those same samples with straight lines. Classify peaks at 45 minutes as early. The simulated gastric wait flag does not define these groups.</p>
+ <pre class="method">Dose per kg = 100 mg / weight in kg
+Adjusted value = peak or area / dose per kg
+Difference (%) = 100 × (early median / later median − 1)</pre>
+ <p>The agents use the early fraction, overall median peak and overall median area in development. Neither group difference is scored. This comparison reuses the development data and cannot establish performance in a new trial.</p></details>
+ <p><button type="button" id="downloadDevelopment">Download development comparisons · CSV</button></p></section>` : ''
  const ipx=alt?.pd_exposure || []
  const b14=alt?.b14 || []
  const fda='https://www.accessdata.fda.gov/drugsatfda_docs/nda/2025/217186Orig1s000ClinPharmR.pdf#page=38'
@@ -126,6 +147,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${pdMagnitude}
+ ${devCheck}
  ${magnitude}
  ${totalArea}
  <section><div class="tag">Two additional studies · separate exploratory checks</div>
@@ -185,6 +207,9 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(dev) $('downloadDevelopment').onclick=()=>save('development-comparisons',[
+  ['panel','source','n','early_n','early_pct','peak_difference_pct','area_180_difference_pct'],
+  ['published',contin+' Figure 4 and Discussion',500,372,...dev.reference],...devRows])
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
