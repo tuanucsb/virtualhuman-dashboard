@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M24 · Parkinson’s virtual patient and the M³ proposal</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6f3;color:#19333b;font:16px/1.55 system-ui;margin:0}main{max-width:1080px;padding:28px 5% 72px;margin:auto}nav{display:flex;gap:16px;flex-wrap:wrap}a{color:#026961;text-underline-offset:3px}h1{font:500 clamp(32px,5vw,54px)/1.08 Georgia;letter-spacing:-1px;margin:24px 0 12px}h2{font-size:24px;line-height:1.2}h3{font-size:18px}section{padding:16px 26px 22px;background:white;border:1px solid #d8e2dc;border-radius:12px;margin-top:20px}p{max-width:88ch}summary{font-weight:650;cursor:pointer;padding:13px 0}details{border-top:1px solid #dce6e2}pre{font:14px/1.65 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f6f4;padding:14px;border-radius:6px}b{color:#096960}em{font-style:normal;color:#894b17;font-weight:650}small{color:#526776}.row{display:grid;grid-template-columns:1fr 2fr;gap:18px;border-top:1px solid #dce6e2;padding:12px 0}.tag{text-transform:uppercase;letter-spacing:1px;font-weight:700;font-size:12px;color:#126b63;margin-top:32px}section:target{border-color:#168579}button{background:white;border:1px solid #acc9bd;border-radius:6px;padding:8px;color:#095d53;cursor:pointer}@media(max-width:640px){.row{grid-template-columns:auto;gap:5px}section{padding:14px}main{padding:16px}}@media print{nav,button{display:none}section{border:0;padding:0}details{break-inside:avoid}}
+</style></head>
+<body><main>
+<nav><a href="m24.html">Trial dashboard</a><a href="m24.html#graph">Model graph</a><a href="#execution">Equations</a><a href="#plan">Validation plan</a><a href="#gaps">Evidence gaps</a></nav>
+<div class="tag">Parkinson’s disease · Research model M24</div>
+<h1>Which parts of the brain proposal run today?</h1>
+<p>This guide follows Nam Dinh’s <i>Therapeutic Pathways to Modeling and Validating the Brain</i>. The proposed multifaceted, multimodal, multiscale (M³) twin begins with a timed therapeutic challenge. M24 simulates a related question about longitudinal trial outcomes. The clinical challenge remains open.</p>
+<section id="layers"><h2>The three nested layers</h2>
+<p>Four areas motivate the design. Adaptive stimulation senses current neural activity. Field planning estimates the tissue reached by stimulation. Pharmacology predicts exposure and response. Wearables follow behavior. A predictive twin would need to forecast the consequences of changing treatment and then test that forecast against later observations.</p>
+<h3>1 · Transport, structure and large-scale dynamics</h3>
+<div class="row"><b>Fluid and drug transport</b><div><b>Partial.</b> Gastric transit, systemic drug compartments and a saturable brain precursor pool run for levodopa. Antibody exposure and agonist concentrations use separate approximations. <em>Open</em> — unbound concentrations in plasma, extracellular fluid and CSF, with independent sampling models. Lumbar CSF cannot substitute for the modeled brain exposure.</div></div>
+<div class="row"><b>Tissue and field physics</b><div><em>Proposed.</em> Diffusion MRI, regional connectivity, spread over the anatomical graph, electrode localization, finite-element electric fields and activated tissue volumes need subject-specific inputs and checks against stimulation experiments.</div></div>
+<div class="row"><b>Whole-brain dynamics</b><div><em>Proposed.</em> A TVB-style neural mass or field baseline needs connectivity, delays and recorded oscillations. The current basal ganglia network has no whole-brain field or beta-band output.</div></div>
+<h3>2 · Chemistry, circuits and state estimation</h3>
+<div class="row"><b>Drug and synapse coupling</b><div><b>Runs at reduced resolution.</b> Brain drug input and injury alter dopamine availability, receptor sensitivity, pathway activity and thalamic output. Cellular currents and a complete thalamocortical loop remain open.</div></div>
+<div class="row"><b>Parameter inference and acceleration</b><div><b>Partial.</b> M24 uses synthetic ensembles, a withdrawal likelihood and aggregate calibration. <em>Proposed</em> — VBI-style posterior inference and NOBLE or DELSSOME-style neural surrogates. An accelerator would require error bounds on unseen regimes and a fallback to direct integration.</div></div>
+<div class="row"><b>Longitudinal assimilation</b><div><b>Partial.</b> Earlier aggregate clinical observations update later forecasts. A treatment decision can change the next exposure. Longitudinal imaging informs population parameters. <em>Open</em> — individual 8–30 Hz local field potentials, wearable kinematics, serial MRI and DAT-SPECT updates to patient posteriors.</div></div>
+<h3>3 · Selective motor and cognitive detail</h3>
+<div class="row"><b>Targeted microcircuit</b><div><em>Proposed.</em> Restrict a differentiable spiking or GLIF network to recorded STN, GPi, thalamus and motor cortex. Compare ensembles against held-out stimulation and recordings before adding resolution.</div></div>
+<div class="row"><b>Motor decoding and movement</b><div><em>Proposed.</em> Neural population decoders such as POSSM or NDT3 would drive a biomechanical model of reach, tremor and gait. Current symptom scores do not reconstruct movement or forces.</div></div>
+<div class="row"><b>Cognitive control</b><div><em>Proposed.</em> Test reference-frame models such as Monty on executive tasks, working memory, errors and reaction times. Item 1.1 measures a symptom concept and cannot verify a cognitive control mechanism.</div></div>
+</section>
+<section id="execution"><h2>What the simulator computes</h2>
+<p>PANG orders the profile, exposure, brain, receptor, reserve, symptom, decision and observation processes. A compiled integrator handles fast recurrent dynamics. The patient and schedule link time scales. A visit cannot change an earlier dose.</p>
+<button id="toggle">Expand equations</button>
+<details open><summary>01 · Enrollment and treatment assignment</summary>
+<p>Trial-specific arm sizes, baseline scores, stage, visits, measurement state and medication rules select synthetic profiles. Genetic strata cover noncarrier, GBA1 E326K, T369M and N370S, and LRRK2 G2019S. These affect initial GCase activity, pathology and progression. Clinical pace, PK and response memory also vary by person. Shared trial draws preserve dependence across arms.</p></details>
+<details><summary>02 · Oral dose, gastric transit and systemic PK</summary>
+<p>Daily levodopa is split into three doses in the core. Transit mixes fast and slow Erlang inputs with a possible waiting period. Drug amount A exchanges with a peripheral compartment P. Weight, clearance, bioavailability, volume and lag vary across synthetic profiles.</p>
+<pre>input = w Erlang(5, fast mean) + (1−w) Erlang(6, slow mean)
+dA/dt = F Σ dose × input − (CL/V + 0.35) A + 0.45 P
+dP/dt = 0.35 A − 0.45 P      plasma = A/V</pre>
+<p>ELLDOPA includes escalation, taper and withdrawal. LEAP uses early and delayed schedules. A rescue start uses a population levodopa-equivalent proxy. NOPARK uses stable therapy with an equilibration period.</p></details>
+<details><summary>03 · Precursor, dopamine, metabolism and reuptake every 2.5 minutes</summary>
+<pre>S(x,k) = x/(x+k)
+dB/dt = 4.5 S(1000 plasma/197.19,1.5) − 2 B − 130 (1+f) S(B,130)
+uptake = 180 f₀ DAT S(u,0.2)     VMAT = 85 f S(C,0.2)
+Cytosol inputs = net synthesis + recycled uptake + precursor conversion + vesicle leak
+Cytosol losses = VMAT + MAO-A + MAO-B
+Extracellular change = vesicular release + ectopic release − reuptake − clearance</pre>
+<p>B is brain precursor, C cytosolic dopamine, u extracellular dopamine and f the surviving fraction of terminals. A share of uptake returns at the next step. An autoreceptor term limits release. Ectopic levodopa conversion in serotonergic pools remains separate from the raphe reserve marker. A balance check tracks dopamine flux errors.</p></details>
+<details><summary>04 · Cellular injury and compensation each day</summary>
+<p>A is α-synuclein, M mitochondrial stress, L clearance capacity, O oxidative stress and I inflammation. G denotes GCase activity, q antibody effect and r excess cytosolic dopamine stress. δ equals the person’s disease speed divided by 364.</p>
+<pre>ΔA = δ [0.40(1−A)(1−q) − LA]
+ΔO = δ [(r + 0.20M)(1−O) − 0.8O]
+ΔI = δ [(0.25A + 0.15O)(1−I) − 0.35I]
+ΔM = δ [(0.55A + 0.20O + 0.10I)(1−M) − 0.55M]
+ΔL = δ [0.35 min(1,G)(1−L) − (0.15(A+M) + 0.10I)L]
+Jₙ = (0.35A + 0.35M + 0.15(1−L) + 0.15I + 0.10O)/0.2525
+Jₓ = (0.50A + 0.10M + 0.20(1−L) + 0.20I + 0.05O)/0.275
+N′ = N exp(−0.023026 δ Jₙ)    X′ = X exp(−0.048 δ Jₓ)
+terminals = N′X′     DAT = terminals × expression</pre>
+<p>Survival and axonal integrity start at one. Low terminal reserve and receptor drive alter transporter expression and synthesis compensation on 60-day and 30-day half-times. Cell injury constants remain assumptions.</p></details>
+<details><summary>05 · Drug-specific pathways</summary>
+<p>Rasagiline changes MAO-B activity and firing. Deferiprone reduces the synthesis term. Prasinezumab reduces modeled α-synuclein accumulation. Tavapadon adds D1/D5 drive in TEMPO-1. Other core study drugs without a mechanism retain zero direct effect. A small contrast for those drugs cannot demonstrate lack of efficacy.</p></details>
+<details><summary>06 · Receptor adaptation and basal ganglia</summary>
+<p>D1 and D2 combine tonic and burst occupancy relative to entry. Gains adapt to prior-day receptor demand. Each activity moves toward a bounded target at its own rate.</p>
+<pre>b(x) = x / √(1+x²)      Δstate = (1−exp(−Δt/τ))(target−state)
+direct → b(D1 + agonist)       indirect → b(−D2)
+GPe → b(−indirect + 0.35 STN)     STN → b(−0.75 GPe)
+GPi → b(−0.65 direct + 0.60 STN − 0.35 GPe)
+thalamus → b(−GPi)</pre>
+<p>Time constants in hours are 0.10, 0.10, 0.18, 0.12, 0.15 and 0.20 in that order. Activity is an envelope. It cannot generate recorded spikes or electrode signals.</p></details>
+<details><summary>07 · Hourly levodopa persistence</summary>
+<p>Excess receptor activity relative to the untreated course drives a saturating induction signal. A tag with a one-day half-life drives longer plasticity. Withdrawal observations constrain the population decay. Personal half-lives and response fractions remain uncertain. Relief combines a fast circuit change and slow plasticity under the assigned schedule.</p></details>
+<details><summary>08 · Independent susceptibility and nine symptom contributions</summary>
+<pre>x = (A, M, 1−L, I, O)
+W = [(0.40,0.15,0.25,0.15,0.05), (0.25,0.30,0.10,0.20,0.15),
+     (0.35,0.20,0.15,0.20,0.10)]
+stress = W x / 0.25
+v = exp(0.30 z − 0.045)     z marginally standard normal
+R′ = R exp(−λ v mean_interval(stress) Δweeks / 52)
+item contribution = B (1−R) − reference mean of B (1−R)</pre>
+<p>Each reserve starts at one and samples untreated injury at consecutive visits. The reference panel is fixed before arm selection. See <a href="m24.html#biology">human marker fits</a> and <a href="m24.html#graph">the nine-row weight matrix B</a>. The main run separates residual susceptibilities. Shared stress can still correlate losses.</p></details>
+<details><summary>09 · Symptoms and daily function</summary>
+<pre>motor trend = empirical trajectory + 0.35 × centered untreated circuit change
+Part I = empirical nonmotor share + residual + item increments
+Parts II and III = respective shares of (motor trend + study-drug effect)
+                 + residual − respective levodopa relief + item increments
+reported change = sum of Part changes × study conversion factors</pre>
+<p>Residuals include pace and transient placebo response. The 0.35 factor affects the centered untreated signal only. Part II enters disability before the decision. Ratings are fractional deviations, with original UPDRS conversion at Part level. Part IV is absent even where a reported total includes it.</p></details>
+<details><summary>10 · Protocol, rescue and feedback</summary>
+<p>The decision process combines Part II burden with other severity, protocol cutoffs and a cumulative baseline hazard. Crossing a personal exponential threshold can trigger treatment, censoring or transfer. ELLDOPA and NOPARK bypass this decision. Where dosing changes, the next eligible dose follows the exam. Rescue dates are simulated. Patient prescription histories were unavailable.</p></details>
+<details><summary>11 · Clinical observations and trial estimates</summary>
+<p>At each visit, apply the study’s risk set, reporting scale, noise and missingness approximation. Earlier published aggregate outcomes can condition later predictions. This update leaves individual biological states unchanged. Resample whole trials for paired uncertainty. The 95% simulation ranges condition on the chosen biology and omit much parameter uncertainty.</p></details>
+<details><summary>12 · Specialized endpoints</summary>
+<p>ADAGIO compares delayed and early start using slopes and week 72. TEMPO-1 assesses Parts II and III. PRESTO samples three days of half-hour waking observations for OFF time, bypassing the nine items. PADOVA requires a qualifying Part III worsening and confirmation before a stratified hazard-ratio calculation. The gastric AADC forecast remains a separate archived experiment. Protocol-only studies are outside the 17 replays.</p></details>
+</section>
+<section id="plan"><h2>How the proposal would test the model</h2>
+<h3>Phase 1 · Forecast one observed motor task</h3>
+<p><em>Human evaluation pending.</em> At a recorded morning levodopa intake, predict the probability of a clinician rating right-arm bradykinesia during the first right finger-to-nose repetition near +30 minutes. This question concerns observed care. The outcome is a binary task rating, separate from MDS-UPDRS item scores.</p>
+<ol>
+<li>Use Day 4, the second clinic visit of the <a href="https://www.nature.com/articles/s41597-021-00830-0">MJFF levodopa study</a>. Exclude reversed and pre-visit dosing exceptions. Verify the initial battery precedes the first unambiguous oral dose. Record dose, formulation and co-medications. Exclude unresolved timing and dose information.</li>
+<li>Join by participant and visit with normalized epoch times. Take the last valid matching rating ending before the dose in the initial battery. Select the right upper-limb bradykinesia task, code ftnr, repetition 1 in Task Scores Part I. Choose the start nearest +30 minutes within +20 to +40 inclusive, breaking ties toward the earlier time before inspecting ratings. Exclude a second intake before completion. Leave missing, conflicting or inapplicable labels unscored. Audit exclusions and offsets. Retain at most one pair per person.</li>
+<li>Freeze at dose time. Compare pooled oral PK with effect-site delay plus baseline rating against training prevalence, carried-forward pre-dose rating and regularized regression using the same baseline and dose information. Hold out each person in turn and tune on training participants only.</li>
+<li>Report outcome counts, coverage, paired Brier differences and person-level uncertainty. The proposed pilot requires ≥15 scorable people, ≥5 per class, ≥80% coverage, ≥0.02 Brier improvement over each baseline and an absolute mean calibration gap ≤0.10 before seeking replication. Reviewer agreement and authorized record counts are pending.</li>
+</ol>
+<p>The existing synthetic motor exercise also considers 60, 90 and 120 minutes. It cannot establish the number of usable human pairs or a patient’s individual absorption rate.</p>
+<h3>Phase 2 · Cross-modal perturbation</h3>
+<p><em>Proposed, approximately 20–30 participants.</em> Lock the ensemble using baseline medication and stimulation ON/OFF recordings. Forecast beta activity and motor responses under unseen DBS contacts, amplitudes and dose timings. Compare out-of-distribution accuracy with threshold-based adaptive stimulation.</p>
+<h3>Phase 3 · Verification and credibility</h3>
+<p><em>Partial numerical checks only.</em> Current checks cover mass balance, grid refinement, timing, graph connections and historical replay. The proposal calls for context-specific physical verification under ASME V&amp;V 40 and separate limits for learned components, uncertainty, update rules and distribution shifts. Regulatory credibility remains unestablished.</p>
+<h3>Phase 4 · Randomized clinical utility</h3>
+<p><em>Proposed.</em> A multicenter blinded crossover or parallel study of at least 12 weeks would compare twin-guided stimulation and dosing with standard adaptive DBS plus clinician programming. Outcomes would include blinded Part III or ON time without dyskinesia and programming burden. Clinical importance and statistical success criteria require prospective specification.</p>
+</section>
+<section id="gaps"><h2>What still limits interpretation</h2>
+<p><b>Identifiability.</b> Separate published averages cannot establish whether the same patient loses cholinergic and serotonergic function together. The three marker measurements differ in tracer, time window, anatomy and sample size. Matched longitudinal records, assay reliability and medication histories are essential before assigning personal rates.</p>
+<p><b>Overfitting.</b> Symptom coefficients may absorb medication, case mix and missing visits. Evaluate new participants and sites against simple baselines. Earlier or later aggregate observations from the same study cannot provide independent replication.</p>
+<p><b>Workflow and payment.</b> Demonstrate reduced programming burden, define who reviews forecasts and measure adoption costs. The simulator makes no reimbursement or clinical-use claim.</p>
+<a href="m24.html#biology">Review calibration checks →</a></section>
+</main><script>
+const toggle=document.getElementById('toggle');
+toggle.onclick=()=>{const all=[...document.querySelectorAll('details')],open=all.some(d=>!d.open);all.forEach(d=>d.open=open);toggle.textContent=open?'Collapse equations':'Expand equations'};
+</script></body></html>

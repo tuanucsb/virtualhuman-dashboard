@@ -11,11 +11,11 @@ main{overflow-wrap:anywhere}pre{max-width:100%}
 @media print{nav,.flow,#contents{display:none}body{background:white}main{padding:0}
 section{padding:0;border:none}h2,h3{break-after:avoid}pre{break-inside:avoid;font-size:10pt}}
 </style></head>
-<body><main id="main"><nav><a href="../index.html">← Project dashboard</a>
+<body><main id="main"><nav><a href="components24.html">M24 components and equations</a><a href="m24.html#graph">M24 graph</a><a href="../index.html">← Project dashboard</a>
 <a href="model-guide.html">Derivations &amp; data</a><a href="../methods.html">Agent methods</a><a href="index.html">Trial reports</a>
 <a href="equations-m18.html">M18 equations</a></nav>
 <header><div class="tag">Current implementation · Research use</div><h1>Parkinson’s model equations · M20</h1><p>The core simulator runs 768 synthetic profiles through 4,096 replicate trials. The trial protocol assigns a regimen and determines what happens after symptoms trigger a treatment decision. Biology changes the score, and the score can change the next dose. Earlier published scores update clinical forecasts only. All paths are research scenarios.</p><div class="note" id="screen">
-<b>Which version do the results use?</b> This reference describes the M20 simulator.
+<b>Which version do the results use?</b> This is the M20 archive. <a href="components24.html">Read the current M24 guide</a>.
 The <a href="../methods.html#benchmark">seven timing checks</a> use the M19 gut–brain model.
 For the earlier M18 trial reports, see <a href="equations-m18.html#screen">methods and limitations</a>.</div></header>
 <section><h2>How the components connect</h2><p>Select any component to inspect the calculation. A loop returns to a later time step.</p><div class="flow"><b>Symptom response</b><a href="#population">Patient</a><i>→</i><a href="#exposure">Dose & PK</a><i>→</i><a href="#dopamine">Dopamine</a><i>→</i><a href="#circuit">D1 / D2 / D5</a><i>→</i><a href="#memory">Persistence</a><i>→</i><a href="#severity">Symptoms</a></div><div class="flow"><b>Disease feedback</b><a href="#population">Genetics</a><i>→</i><a href="#injury">α-syn · mitochondria · lysosomes</a><i>→</i><a href="#injury">Survival · DAT</a><i>→</i><a href="#dopamine">Storage & release</a><i>→</i><a href="#injury">Cell stress ↺</a></div><div class="flow"><b>Treatment feedback</b><a href="#severity">Symptoms</a><i>→</i><a href="#disability">Part II disability</a><i>→</i><a href="#rescue">Protocol gate</a><i>→</i><a href="#exposure">Next dose ↺</a></div><div class="flow"><b>Trial outcome</b><a href="#drugs">Drug pathway</a><i>→</i><a href="#severity">Arm change</a><i>→</i><a href="#observation">Visits & intervals</a><i>→</i><a href="#extensions">Special endpoints</a></div></section>
