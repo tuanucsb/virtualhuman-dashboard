@@ -36,7 +36,9 @@
  menu.insertAdjacentHTML('afterbegin','<a href="#research" data-panel="research">Agent results</a>')
  const nav = document.createElement('div')
  nav.className='labNav'
- nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',data.sensitivity?.b14?'Ten study checks ↓':'Nine study checks ↓')+evidence+
+ const repeated=data.sensitivity?.repeat || []
+ const count=9+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)
+ nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
  const panel=document.createElement('div')
@@ -75,6 +77,21 @@ Difference (%) = 100 × (early median / later median − 1)</pre>
  <p><button type="button" id="downloadDevelopment">Download development comparisons · CSV</button></p></section>` : ''
  const ipx=alt?.pd_exposure || []
  const b14=alt?.b14 || []
+ const lewitt='https://pmc.ncbi.nlm.nih.gov/articles/PMC10010692/#T2'
+ const thirdDose=repeated.length?`<section><div class="tag">Parkinson’s disease · repeated doses · NCT03496870</div>
+ <h2>How high is the peak after the third dose?</h2>
+ <p>On day 1, participants received three immediate-release carbidopa/levodopa tablets of 25/100 mg, one at each scheduled time. These measurements preceded the first opicapone dose. The two groups followed different schedules and are shown separately.</p>
+ ${tab(['Interval','n','Mean ± SD · mg/L','Agent','M19','Original','Agent error'],repeated.map(([minutes,n,o,sd,a,m,r])=>[
+ 'Every '+minutes/60+' hours',n,number(o,4)+' ± '+number(sd,4),number(a,4),number(m,4),number(r,4),
+ (a>o?'+':'')+number(100*(a/o-1),1)+'%']))}
+ <small>The reported means are individual peak concentrations averaged within each group. Positive errors indicate overprediction. This retrospective study does not enter the timing score or test clinical benefit.</small>
+ <details><summary>Residual exposure, sampling and data sources</summary>
+ <p><a href="${lewitt}">LeWitt et al., Table 2</a> gives day 1 levodopa means and SDs. Divide ng/mL by 1,000. The <a href="https://clinicaltrials.gov/study/NCT03496870">registry</a> describes the protocol. Use the table’s endpoint counts. The study excluded moderate or severe motor fluctuations.</p>
+ <p><a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC10010692.1/cnp-46-43-s001.pdf#page=3">Supplementary Tables S1–S2</a> specify a morning start and blood draws at 30, 60, 90, 120, 150 and 180 minutes after each dose. The four-hour group also had a draw at 240 minutes. Each interval ended before redosing.</p>
+ <pre class="method">C₃(t) = C(t) + C(t + Δ) + C(t + 2Δ)
+Δ = 180 or 240 minutes after each dose</pre>
+ <p>Each of the 4,096 profiles repeats the same 100 mg levodopa curve, including its gastric delay. We add residual concentrations from the first two doses before applying one assay error per draw. Values below 0.025 mg/L become zero. We take each profile’s highest postdose sample and average those peaks. Including the sample immediately before dose three changes the agent means to ${repeated.map(row=>number(row[7],5)).join(' and ')} mg/L, respectively.</p>
+ <p>This assumes linear disposition and zero drug before the morning dose. Meals, dose-to-dose variation and other medication effects remain unresolved. The model does not simulate opicapone treatment here.</p></details></section>`:''
  const fda='https://www.accessdata.fda.gov/drugsatfda_docs/nda/2025/217186Orig1s000ClinPharmR.pdf#page=38'
  const table18=fda.replace('#page=38','#page=42')
  const pdLabels={peak:'Peak · mg/L',area:'AUC to infinity · mg·h/L'}
@@ -135,7 +152,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  panel.innerHTML=`
  <header><div class="tag">Agent run ${esc(data.version)} · ${esc(data.stamp)} · Research hold</div>
  <h2>When does levodopa peak in plasma?</h2>
- <p>Agents tested ${data.models} equations after retrieving ${data.papers} literature records and ${data.trials} registry matches. ${data.pending} additional timing leads await review. Seven timing studies and ${b14.length?'three':'two'} additional studies evaluate acute exposure. They are separate from the long-term M20 trial reports.</p></header>
+ <p>Agents tested ${data.models} equations after retrieving ${data.papers} literature records and ${data.trials} registry matches. ${data.pending} additional timing leads await review. Seven timing studies and ${count-7} additional studies evaluate short-term exposure. They are separate from the long-term clinical trial reports.</p></header>
  <div class="labMetrics">
  ${metric(number(absolute(pd,3))+' min','Agent · Parkinson’s mean absolute error')}
  ${metric(number(absolute(pd,4))+' min','M19 · same two trials')}
@@ -147,6 +164,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${pdMagnitude}
+ ${thirdDose}
  ${devCheck}
  ${magnitude}
  ${totalArea}
@@ -215,6 +233,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...b14.map(([key,n,o,sd,...v])=>[table18,'Table 18 NCT02271503 PD single dose IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
+  ...repeated.map(([minutes,n,o,sd,a,m,r])=>[lewitt,'Table 2 NCT03496870 PD day 1 Q'+minutes/60+'H third IR 25/100 mg CD/LD dose mean levodopa Cmax mg/L',n,o,a,m,r,sd]),
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
