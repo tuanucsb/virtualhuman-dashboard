@@ -23,6 +23,10 @@
  #research .plotGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
  #research .plotGrid article{margin:0;background:#f6fafa;border-radius:10px;padding:14px}
  #research .plotGrid h3{margin:0}#research svg{font-size:12px}
+ #research .aucPair{display:grid;grid-template-columns:5.1rem 1fr 4rem;align-items:center;gap:6px;margin:10px 0;font-size:14px}
+ #research .aucPair b{text-align:right;font-variant-numeric:tabular-nums}
+ #research .aucPair span{background:#dee9e9;border-radius:3px;overflow:hidden}
+ #research .aucPair i{display:block;height:11px}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
  #research input{min-width:110px;flex:1;accent-color:#006e68}
  #research .read{display:block;font-size:15px;font-weight:600;color:#006e68}
@@ -82,6 +86,28 @@ Difference (%) = 100 × (early median / later median − 1)</pre>
  const appendix='https://pmc-oa-opendata.s3.amazonaws.com/PMC4478358.1/369465.f1.pdf'
  const dayLabel={peak:'12 h peak · mg/L',area:'12 h AUC · mg·h/L'}
  const daySource=minutes=>appendix+'#page='+(minutes===120?3:5)
+ const windows=data.sensitivity?.windows || []
+ const windowName={morning:'08:00–14:00',afternoon:'14:00–20:00'}
+ const changes=windows.filter(row=>row[1]==='morning').map(am=>{
+   const pm=windows.find(row=>row[0]===am[0]&&row[1]==='afternoon')
+   return [am[0],am[2],100*(pm[3]/am[3]-1),100*(pm[4]/am[4]-1)]
+ })
+ const axis=Math.max(40,...changes.flatMap(row=>row.slice(2).map(Math.abs)))
+ const bar=(label,pct,color)=>`<div class="aucPair">${label}
+   <span aria-hidden="true"><i style="width:${100*Math.abs(pct)/axis}%;background:${color}"></i></span>
+   <b>${pct>0?'+':''}${number(pct,1)}%</b></div>`
+ const halfPanel=windows.length?`<h3>Does the model capture the rise in afternoon exposure?</h3>
+ <p>Both halves of the day had the same dosing and sampling schedule. Each bar compares the afternoon area under the plasma curve (AUC) with the morning area in the same cohort.</p>
+ <div class="plotGrid">${changes.map(([minutes,n,observed,simulated])=>
+   `<article><b>Every ${minutes/60} hours · n = ${n}</b>
+    ${bar('Reported',observed,'#375778')}${bar('Agent',simulated,'#08796e')}</article>`).join('')}</div>
+ <small>Percent change in geometric means. These four measurements reuse the same two cohorts. They do not add independent trials.</small>
+ <details><summary>Six-hour exposure values and the effect of earlier doses</summary>
+ ${tab(['Schedule · time','Reported','Agent','M19','Original','Variable wait','No morning doses'],windows.map(([minutes,period,n,o,a,m,r,w,reset])=>[
+   linkTo(daySource(minutes),'Every '+minutes/60+' hours')+'<small>'+windowName[period]+'</small>',
+   ...[o,a,m,r,w].map(v=>number(v,3)),reset===null?'—':number(reset,3)]))}
+ <p>Values are in mg·h/L. The last column shows a simulation that removes the morning doses and keeps all afternoon doses, profile parameters and assay draws fixed. It tests how residual drug from earlier doses affects the afternoon curve. No group in the trial followed this schedule.</p>
+ <p>Use the 0–6 and 6–12 hour AUC rows in <a href="${daySource(120)}">Table 3</a> and <a href="${daySource(180)}">Table 4</a>. Split the curve at the shared 14:00 sample. Individual areas add to the 12-hour area. Geometric means need not add. The chart shows 100 × (afternoon / morning − 1). These observations cannot distinguish meals, delayed absorption or changes in clearance.</p></details>`:''
  const dayPanel=daytime.length?`<section><div class="tag">Parkinson’s disease · 12-hour crossover study</div>
  <h2>What changes when gastric delay varies between doses?</h2>
  <p>Stocchi and colleagues measured levodopa from 08:00 to 20:00 in people with motor fluctuations and a delayed afternoon response. The standard-release groups took six doses two hours apart or four doses three hours apart. Each tablet contained 100 mg levodopa and 25 mg carbidopa.</p>
@@ -90,6 +116,7 @@ Difference (%) = 100 × (early median / later median − 1)</pre>
  ...[o,a,m,r,w].map(v=>number(v,3)),(a>o?'+':'')+number(100*(a/o-1),1)+'%']))}
  <small>These are geometric means of individual 12-hour peaks and areas. Negative errors indicate underprediction. The third-dose study above reports arithmetic means over a shorter interval. We keep the studies separate.</small>
  <p>Drawing a new gastric wait after the first dose changes the simulated peak by ${daytime.filter(row=>row[1]==='peak').map(row=>number(100*(row[7]/row[4]-1),1)+'%').join(' and ')} for the two- and three-hour schedules, respectively. This simulation tests an assumption about emptying. The study did not measure individual gastric waits.</p>
+ ${halfPanel}
  <details><summary>Doses, blood draws and calculation</summary>
  <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4478358/">study methods</a> and <a href="${appendix}">Appendix A, Tables 1, 3 and 4</a> identify the standard tablet columns. We excluded melevodopa and the entacapone cohort. Divide ng/mL and ng·h/mL by 1,000. The methods and supplement agree on six doses in cohort 1, while the abstract describes seven.</p>
  <p>The simulation adds all previous oral pulses at each sample. The grid starts at 08:00, uses 20-minute spacing after the 08:00 and 14:00 doses and 30-minute spacing after other doses, and ends at 20:00. Each sample at a dose boundary counts once. The same 4,096 profiles and assay draws are used in every model.</p>
@@ -247,15 +274,16 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ['panel','source','n','early_n','early_pct','peak_difference_pct','area_180_difference_pct'],
   ['published',contin+' Figure 4 and Discussion',500,372,...dev.reference],...devRows])
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
- $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available'],
+ $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...b14.map(([key,n,o,sd,...v])=>[table18,'Table 18 NCT02271503 PD single dose IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...repeated.map(([minutes,n,o,sd,a,m,r])=>[lewitt,'Table 2 NCT03496870 PD day 1 Q'+minutes/60+'H third IR 25/100 mg CD/LD dose mean levodopa Cmax mg/L',n,o,a,m,r,sd]),
   ...daytime.map(([minutes,key,n,o,a,m,r,w])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean '+dayLabel[key],n,o,a,m,r,'',w]),
+  ...windows.map(([minutes,period,n,o,a,m,r,w,reset])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean AUC '+windowName[period]+' mg h/L',n,o,a,m,r,'',w,reset??'']),
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
-  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(9-row.length).fill(''))))
+  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(10-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
