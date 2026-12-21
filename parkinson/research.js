@@ -108,6 +108,34 @@ Difference (%) = 100 × (early median / later median − 1)</pre>
    ...[o,a,m,r,w].map(v=>number(v,3)),reset===null?'—':number(reset,3)]))}
  <p>Values are in mg·h/L. The last column shows a simulation that removes the morning doses and keeps all afternoon doses, profile parameters and assay draws fixed. It tests how residual drug from earlier doses affects the afternoon curve. No group in the trial followed this schedule.</p>
  <p>Use the 0–6 and 6–12 hour AUC rows in <a href="${daySource(120)}">Table 3</a> and <a href="${daySource(180)}">Table 4</a>. Split the curve at the shared 14:00 sample. Individual areas add to the 12-hour area. Geometric means need not add. The chart shows 100 × (afternoon / morning − 1). These observations cannot distinguish meals, delayed absorption or changes in clearance.</p></details>`:''
+ const matched=alt?.matched || []
+ const doseLabel={peak:'Geometric mean peak · mg/L',area:'Geometric mean AUC · mg·h/L',time:'Median time to peak · min'}
+ const doseClock=hour=>hour===8?'08:00':'14:00'
+ const doseSource=(minutes,hour,key)=>minutes===120&&hour===14&&key==='time'?appendix+'#page=4':daySource(minutes)
+ const doseNote=(minutes,hour,key)=>minutes===180&&hour===14&&key==='time'?' (source conflict)':''
+ const peakPair=(row,pm,k)=>{
+   const change=100*(pm[k]/row[k]-1)
+   return number(row[k],3)+' → '+number(pm[k],3)+' <b>('+(change>0?'+':'')+number(change,1)+'%)</b>'
+ }
+ const dosePanel=matched.length?`<h3>Does the peak fall after the 14:00 dose?</h3>
+ <p>In both groups the reported peak was lower after the 14:00 tablet than after the 08:00 tablet, even though total exposure rose over the afternoon. The comparisons below cover one dosing interval at a time. Blood draws followed the same clock after both tablets.</p>
+ <div class="plotGrid">${matched.filter(r=>r[1]===8&&r[2]==='peak').map(row=>{
+   const pm=matched.find(r=>r[0]===row[0]&&r[1]===14&&r[2]==='peak')
+   return `<article><b>Every ${row[0]/60} hours · n = ${row[3]}</b>
+    <small>08:00 → 14:00 dose · peak in mg/L</small>
+    <p>Reported<br>${peakPair(row,pm,4)}</p>
+    <p>Agent<br>${peakPair(row,pm,5)}</p></article>`
+ }).join('')}</div>
+ <p>With a fixed response to every tablet, the model adds residual drug from earlier doses to the same concentration curve. Before measurement noise, the afternoon peak can only stay level or rise. The small samples cannot establish why the observed peaks fell.</p>
+ <details><summary>Peak height, interval exposure and time to peak for each dose</summary>
+ ${tab(['Schedule · dose','Endpoint','Reported','Agent','M19','Original','Variable wait','Agent without final draw'],matched.map(([minutes,hour,key,n,o,a,m,r,w,cut])=>{
+   const digits=key==='time'?2:3
+   return [linkTo(doseSource(minutes,hour,key),'Every '+minutes/60+' h · '+doseClock(hour)),doseLabel[key],
+   number(o,digits)+doseNote(minutes,hour,key),...[a,m,r,w,cut].map(x=>x===null?'—':number(x,digits))]
+ }))}
+ <p><b>Source conflict.</b> <a href="${daySource(180)}">Table 4</a> reports 1.32 h (79.2 min) for the third dose. The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4478358/">article text</a> gives an upper limit of 1 h across these two cohorts. We show the table value separately and exclude all dose comparisons from the timing score.</p>
+ <p>Use doses 1 and 4 in Table 3 and 1 and 3 in Table 4. Begin at the predose sample and include every 20-minute draw through the next tablet. The last column omits the next predose draw when finding the agent’s peak and its earliest time. Area always covers the full interval. Published times use actual reported hours × 60. Simulations use scheduled times.</p>
+ <p>For each profile take the maximum and integrate the sampled plasma curve over the interval. Use geometric means for peaks and areas and the median of individual peak times. Percentages compare group peaks. No additional trial or participant is counted.</p></details>`:''
  const dayPanel=daytime.length?`<section><div class="tag">Parkinson’s disease · 12-hour crossover study</div>
  <h2>What changes when gastric delay varies between doses?</h2>
  <p>Stocchi and colleagues measured levodopa from 08:00 to 20:00 in people with motor fluctuations and a delayed afternoon response. The standard-release groups took six doses two hours apart or four doses three hours apart. Each tablet contained 100 mg levodopa and 25 mg carbidopa.</p>
@@ -117,6 +145,7 @@ Difference (%) = 100 × (early median / later median − 1)</pre>
  <small>These are geometric means of individual 12-hour peaks and areas. Negative errors indicate underprediction. The third-dose study above reports arithmetic means over a shorter interval. We keep the studies separate.</small>
  <p>Drawing a new gastric wait after the first dose changes the simulated peak by ${daytime.filter(row=>row[1]==='peak').map(row=>number(100*(row[7]/row[4]-1),1)+'%').join(' and ')} for the two- and three-hour schedules, respectively. This simulation tests an assumption about emptying. The study did not measure individual gastric waits.</p>
  ${halfPanel}
+ ${dosePanel}
  <details><summary>Doses, blood draws and calculation</summary>
  <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4478358/">study methods</a> and <a href="${appendix}">Appendix A, Tables 1, 3 and 4</a> identify the standard tablet columns. We excluded melevodopa and the entacapone cohort. Divide ng/mL and ng·h/mL by 1,000. The methods and supplement agree on six doses in cohort 1, while the abstract describes seven.</p>
  <p>The simulation adds all previous oral pulses at each sample. The grid starts at 08:00, uses 20-minute spacing after the 08:00 and 14:00 doses and 30-minute spacing after other doses, and ends at 20:00. Each sample at a dose boundary counts once. The same 4,096 profiles and assay draws are used in every model.</p>
@@ -274,16 +303,17 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ['panel','source','n','early_n','early_pct','peak_difference_pct','area_180_difference_pct'],
   ['published',contin+' Figure 4 and Discussion',500,372,...dev.reference],...devRows])
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
- $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available'],
+ $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available','agent_without_final_draw_if_available'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...b14.map(([key,n,o,sd,...v])=>[table18,'Table 18 NCT02271503 PD single dose IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...repeated.map(([minutes,n,o,sd,a,m,r])=>[lewitt,'Table 2 NCT03496870 PD day 1 Q'+minutes/60+'H third IR 25/100 mg CD/LD dose mean levodopa Cmax mg/L',n,o,a,m,r,sd]),
   ...daytime.map(([minutes,key,n,o,a,m,r,w])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean '+dayLabel[key],n,o,a,m,r,'',w]),
   ...windows.map(([minutes,period,n,o,a,m,r,w,reset])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean AUC '+windowName[period]+' mg h/L',n,o,a,m,r,'',w,reset??'']),
+  ...matched.map(([minutes,hour,key,n,o,a,m,r,w,cut])=>[doseSource(minutes,hour,key),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h '+doseClock(hour)+' '+doseLabel[key]+doseNote(minutes,hour,key),n,o,a,m,r,'',w,'',cut??'']),
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
-  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(10-row.length).fill(''))))
+  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(11-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
