@@ -140,7 +140,7 @@ function overview(){
  const effects=d.m18.filter(effectRow)
  const inCI=effects.filter(r=>r.median_in_ci95==='True').length
  const stats=[[d.studies.length,'Simulated trials','simulations'],[inCI+' / '+effects.length,'Effects inside observed CI','validation'],[number18(trials.length),'Interventional records','registry'],[trials.filter(r=>r.period==='Recruiting').length,'Recruiting','registry'],[trials.filter(r=>r.period==='Planned').length,'Planned','next']]
- return '<header class="intro18"><div class="tag">M18 archive　 /　 Retrospective research　 /　 '+registryData.date+'</div><h1>Parkinson’s trial simulations</h1><p><b>'+link('m24.html','Open the latest M24 comparison across 17 trials')+'</b>　'+link('components24.html','M³ components and validation plan')+'</p>'+
+ return '<header class="intro18"><div class="tag">M18 archive　 /　 Retrospective research　 /　 '+registryData.date+'</div><h1>Parkinson’s trial simulations</h1><p><b>'+link('m26.html','Open M26 · 17 historical trials')+'　'+link('m26.html#calibration','Human motor calibration')+'</b>　'+link('components24.html','M³ components and validation plan')+'</p>'+
  '<p>The model gets closer to the rasagiline results after using an independent trial. It underestimates sustained levodopa benefit at all three doses.</p>'+
  '<div class="stats">'+stats.map(([n,caption,key])=>'<a href="#'+key+'"><b>'+n+'</b>'+caption+'</a>').join('')+'</div></header>'+
  switcher()+
