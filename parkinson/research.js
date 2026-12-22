@@ -27,6 +27,13 @@
  #research .aucPair b,#research .doseTime b{text-align:right;font-variant-numeric:tabular-nums}
  #research .aucPair span,#research .doseTime span{background:#dee9e9;border-radius:3px;overflow:hidden}
  #research .aucPair i,#research .doseTime i{display:block;height:11px}
+ #research .sdRow{display:grid;grid-template-columns:6rem 1fr 2.4rem;gap:7px;align-items:center;font-size:14px;margin:16px 0}
+ #research .sdRow strong{text-align:right;font-variant-numeric:tabular-nums}
+ #research .sdRow div{position:relative;height:12px;background:#e4ebed;border-radius:4px}
+ #research .sdRow i,#research .sdRow b,#research .sdRow em{position:absolute;display:block}
+ #research .sdRow i{background:#aedbd6;height:12px;border-radius:4px}
+ #research .sdRow b{background:#006e68;border-radius:50%;width:10px;height:10px;top:1px;margin-left:-5px}
+ #research .sdRow em{background:#af4f14;width:2px;height:22px;top:-5px;margin-left:-1px}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
  #research input{min-width:110px;flex:1;accent-color:#006e68}
  #research .read{display:block;font-size:15px;font-weight:600;color:#006e68}
@@ -245,6 +252,34 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p>Use the Placebo column in <a href="${src(spacedStudy)}">posted outcomes 1, 2 and 5</a>. Group 5 received placebo before and during the levodopa day. Group 1 switched to entacapone and is excluded. The <a href="https://pubmed.ncbi.nlm.nih.gov/24925090/">study publication</a> describes the five-hour spacing. Multiply hours by 60 and divide ng/mL or ng·h/mL by 1,000.</p>
  <p>Sum the current and earlier plasma responses before applying assay noise. Search for each individual’s peak at 30, 60, 90, 120, 180, 240 and 300 minutes. Dose 3 adds 480 and 840 minutes. Average individual maxima and their earliest times. The longer last window can affect the comparison.</p>
  <p>Each five-hour area starts with the preceding trough or a zero baseline. Integrate by straight lines through minute 300. The last column uses logarithmic interpolation on positive declines because the registry does not specify the integration rule. The model omits meal timing and does not test a drug interaction or clinical benefit.</p></details></section>`:''
+ const spread=alt?.timing_spread || []
+ const spreadLabel={agent:'Agent',M19:'M19',original:'Original',no_wait:'No extra wait'}
+ const sdMax=Math.ceil(Math.max(1,...spread.flatMap(r=>[r[3],r[5],r[7]]))/10)*10
+ const sdPct=x=>100*x/sdMax+'%'
+ const sdRow=([id,k,n,observed,mean,sd,lo,hi])=>`<div class="sdRow">
+   <span>${spreadLabel[k]}</span><div aria-hidden="true">
+   <i style="left:${sdPct(lo)};width:${sdPct(hi-lo)}"></i>
+   <b style="left:${sdPct(sd)}"></b><em style="left:${sdPct(observed)}"></em></div>
+   <strong>${number(sd,1)}</strong></div>`
+ const withinBand=method=>spread.filter(r=>r[1]===method&&r[3]>=r[6]&&r[3]<=r[7]).length
+ const spreadPanel=spread.length?`<section><div class="tag">Parkinson’s disease · same two timing studies</div>
+ <h2>How much does peak time vary between people?</h2>
+ <p>Each study reports a standard deviation (SD) for the time to peak plasma levodopa after the first immediate-release dose. The SD measures differences between participants. A larger SD means their peak times were more spread out.</p>
+ <div class="plotGrid">${spread.filter(r=>r[1]==='agent').map(([id,k,n,observed])=>
+   `<article><b>${linkTo(src(id),id)} · n = ${n}</b>
+   <p>Reported SD <b>${number(observed,1)} min</b></p>
+   ${spread.filter(r=>r[0]===id).map(sdRow).join('')}
+   <small>Scale 0–${sdMax} minutes</small></article>`).join('')}</div>
+ <p>The orange line marks the reported SD. Each teal dot and number gives the SD across 4,096 simulated profiles. The shaded band spans the middle 95% of SDs from 10,000 simulated groups of 27.</p>
+ <p>The reported SD falls inside the agent’s simulated range in <b>${withinBand('agent')} of 2 studies</b>. With the extra gastric wait removed, it falls inside in <b>${withinBand('no_wait')} of 2 studies</b>.</p>
+ <small>The bands describe sampling variation within a fixed model. They exclude uncertainty in model parameters and do not establish clinical accuracy.</small>
+ <details><summary>Source values, sampling ranges and gastric delay experiment</summary>
+ ${tab(['Study · scenario','Reported SD','Simulated mean','Simulated SD','Group SD range'],spread.map(([id,k,n,o,m,s,l,h])=>[
+   linkTo(src(id),id)+'<small>'+spreadLabel[k]+'</small>',number(o,3),number(m),number(s),number(l)+'–'+number(h)]))}
+ <p>All values are minutes. Use the second posted outcome in each registry. For IPX066 use “LD Tmax Single-Dose” and the IR CD-LD column. For IPX203 use the day 1 Sinemet column. Multiply the reported SD in hours by 60. Both trials are already in the timing comparison.</p>
+ <p>Take the earliest sampled peak for each profile on each study’s schedule. Compute the sample SD using n − 1. Draw groups with replacement using identical profile indices across scenarios. The bands show the 2.5th and 97.5th percentiles of group SDs.</p>
+ <p>“No extra wait” removes the agent’s additional gastric delay while keeping transit rates, clearance and assay draws fixed. This tests a model assumption. No trial arm received this intervention.</p></details>
+ <p><button type="button" id="downloadSpread">Download peak timing variability · CSV</button></p></section>`:''
  const compare=(name,j,i,p=1)=>[name,number(input[i],p),...['agent','M19','original'].map(k=>number(model[k][j],p))]
  const metric=(value,label)=>'<article><strong>'+value+'</strong>'+label+'</article>'
  panel.innerHTML=`
@@ -261,6 +296,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${spreadPanel}
  ${pdMagnitude}
  ${thirdDose}
  ${dayPanel}
@@ -321,16 +357,19 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
    const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
-   a.download=name+'-'+data.version+'.csv'
+   a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(spread.length) $('downloadSpread').onclick=()=>save('peak-timing-spread',[
+  ['source','scenario','study_n','reported_SD_min','model_mean_min','model_SD_min','group_SD_p025_min','group_SD_p975_min','simulated_profiles','simulated_groups'],
+  ...spread.map(([id,k,...v])=>[src(id),spreadLabel[k],...v,4096,10000])])
  if(dev) $('downloadDevelopment').onclick=()=>save('development-comparisons',[
   ['panel','source','n','early_n','early_pct','peak_difference_pct','area_180_difference_pct'],
   ['published',contin+' Figure 4 and Discussion',500,372,...dev.reference],...devRows])
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available','agent_without_final_draw_if_available','agent_linear_up_log_down_5h_AUC_if_available'],
-  ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'Healthy day 12 placebo dose 1 mean time to peak min',n,...v,id===spacedStudy&&firstTiming?firstTiming[4]:'']),
+  ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'Healthy day 12 placebo dose 1 mean time to peak min',n,...v,id===spacedStudy&&firstTiming?firstTiming[4]:spread.find(r=>r[0]===id)?.[3]??'']),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...b14.map(([key,n,o,sd,...v])=>[table18,'Table 18 NCT02271503 PD single dose IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...repeated.map(([minutes,n,o,sd,a,m,r])=>[lewitt,'Table 2 NCT03496870 PD day 1 Q'+minutes/60+'H third IR 25/100 mg CD/LD dose mean levodopa Cmax mg/L',n,o,a,m,r,sd]),
