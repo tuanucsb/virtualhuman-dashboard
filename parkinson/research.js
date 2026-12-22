@@ -23,10 +23,10 @@
  #research .plotGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
  #research .plotGrid article{margin:0;background:#f6fafa;border-radius:10px;padding:14px}
  #research .plotGrid h3{margin:0}#research svg{font-size:12px}
- #research .aucPair{display:grid;grid-template-columns:5.1rem 1fr 4rem;align-items:center;gap:6px;margin:10px 0;font-size:14px}
- #research .aucPair b{text-align:right;font-variant-numeric:tabular-nums}
- #research .aucPair span{background:#dee9e9;border-radius:3px;overflow:hidden}
- #research .aucPair i{display:block;height:11px}
+ #research .aucPair,#research .doseTime{display:grid;grid-template-columns:5.1rem 1fr 4rem;align-items:center;gap:6px;margin:10px 0;font-size:14px}
+ #research .aucPair b,#research .doseTime b{text-align:right;font-variant-numeric:tabular-nums}
+ #research .aucPair span,#research .doseTime span{background:#dee9e9;border-radius:3px;overflow:hidden}
+ #research .aucPair i,#research .doseTime i{display:block;height:11px}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
  #research input{min-width:110px;flex:1;accent-color:#006e68}
  #research .read{display:block;font-size:15px;font-weight:600;color:#006e68}
@@ -220,6 +220,31 @@ Mean AUC = sum of individual areas / 4,096
 Relative error = 100 × (simulated / reported − 1)</pre>
  <p>Frel is a relative exposure multiplier and can exceed one. CLapp is apparent oral clearance in L/h. This check cannot separate these factors. The model integrates a continuous single-dose curve without assay noise. Published areas use sampled concentrations with extrapolation. Finite three-hour development areas and last-measurable areas are different endpoints.</p>
  <p><a href="${studyTable}">Table 5</a> supplies the placebo levodopa/carbidopa rows. Sampling ends at 24 hours for Study 1 and 12 hours for Study 2. Study 1’s registry lists only the truncated area, so its AUC to infinity comes from the paper and we omit an uncertain endpoint count. <a href="${src('NCT02169414')}">Study 2’s third registered outcome</a> agrees with its paper. ${hsu} supplies the 12-hour fasting comparison. Divide ng·h/mL by 1,000 to obtain mg·h/L. The first two rows reuse the timing panel. Hsu uses its separate simulation seed.</p></details></section>` : ''
+ const spaced=alt?.five_hour || []
+ const spacedStudy='NCT02170376'
+ const firstTiming=spaced.find(r=>r[0]===1&&r[1]==='time')
+ const spacedLabel={peak:'Peak · mg/L',time:'Time to peak · min',area:'5 h AUC · mg·h/L'}
+ const spacedTime=spaced.filter(r=>r[1]==='time')
+ const timeMax=Math.ceil(Math.max(1,...spacedTime.flatMap(r=>[r[3],r[5]]))/20)*20
+ const timeBar=(label,value,color)=>`<div class="doseTime">${label}
+   <span aria-hidden="true"><i style="width:${100*value/timeMax}%;background:${color}"></i></span>
+   <b>${number(value,1)}</b></div>`
+ const spacedPanel=spaced.length?`<section><div class="tag">Healthy volunteers · repeated doses · ${linkTo(src(spacedStudy),spacedStudy)}</div>
+ <h2>How does peak timing change over three doses?</h2>
+ <p>Sixteen healthy volunteers took immediate-release levodopa/carbidopa 100/25 mg with placebo every five hours on day 12. The observed mean time to peak shortened after the second dose and lengthened after the third. The simulation reuses Parkinson’s profiles with a fixed response to each tablet.</p>
+ <div class="plotGrid">${spacedTime.map(([dose,key,n,o,sd,a])=>
+   `<article><b>Dose ${dose} · minutes after tablet</b>
+    ${timeBar('Reported',o,'#375778')}${timeBar('Agent',a,'#08796e')}</article>`).join('')}</div>
+ <small>All bars start at zero and share a ${timeMax}-minute scale. Dose 1 repeats the timing result above. The eight other outcomes come from the same participants and stay outside the timing score.</small>
+ <details><summary>All three doses, source values and calculation</summary>
+ ${tab(['Dose · measure','Reported mean ± SD','Agent','M19','Original','Agent with log declines'],spaced.map(([dose,key,n,o,sd,a,m,r,log])=>{
+   const p=key==='time'?2:3
+   return [dose+' · '+spacedLabel[key],number(o,p)+' ± '+number(sd,p),
+    ...[a,m,r,log].map(x=>x===null?'—':number(x,p))]
+ }))}
+ <p>Use the Placebo column in <a href="${src(spacedStudy)}">posted outcomes 1, 2 and 5</a>. Group 5 received placebo before and during the levodopa day. Group 1 switched to entacapone and is excluded. The <a href="https://pubmed.ncbi.nlm.nih.gov/24925090/">study publication</a> describes the five-hour spacing. Multiply hours by 60 and divide ng/mL or ng·h/mL by 1,000.</p>
+ <p>Sum the current and earlier plasma responses before applying assay noise. Search for each individual’s peak at 30, 60, 90, 120, 180, 240 and 300 minutes. Dose 3 adds 480 and 840 minutes. Average individual maxima and their earliest times. The longer last window can affect the comparison.</p>
+ <p>Each five-hour area starts with the preceding trough or a zero baseline. Integrate by straight lines through minute 300. The last column uses logarithmic interpolation on positive declines because the registry does not specify the integration rule. The model omits meal timing and does not test a drug interaction or clinical benefit.</p></details></section>`:''
  const compare=(name,j,i,p=1)=>[name,number(input[i],p),...['agent','M19','original'].map(k=>number(model[k][j],p))]
  const metric=(value,label)=>'<article><strong>'+value+'</strong>'+label+'</article>'
  panel.innerHTML=`
@@ -240,6 +265,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${thirdDose}
  ${dayPanel}
  ${devCheck}
+ ${spacedPanel}
  ${magnitude}
  ${totalArea}
  <section><div class="tag">Two additional studies · separate exploratory checks</div>
@@ -303,17 +329,18 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ['panel','source','n','early_n','early_pct','peak_difference_pct','area_180_difference_pct'],
   ['published',contin+' Figure 4 and Discussion',500,372,...dev.reference],...devRows])
  $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
- $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available','agent_without_final_draw_if_available'],
-  ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'First dose mean min',n,...v]),
+ $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available','agent_without_final_draw_if_available','agent_linear_up_log_down_5h_AUC_if_available'],
+  ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'Healthy day 12 placebo dose 1 mean time to peak min',n,...v,id===spacedStudy&&firstTiming?firstTiming[4]:'']),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...b14.map(([key,n,o,sd,...v])=>[table18,'Table 18 NCT02271503 PD single dose IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
   ...repeated.map(([minutes,n,o,sd,a,m,r])=>[lewitt,'Table 2 NCT03496870 PD day 1 Q'+minutes/60+'H third IR 25/100 mg CD/LD dose mean levodopa Cmax mg/L',n,o,a,m,r,sd]),
   ...daytime.map(([minutes,key,n,o,a,m,r,w])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean '+dayLabel[key],n,o,a,m,r,'',w]),
   ...windows.map(([minutes,period,n,o,a,m,r,w,reset])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean AUC '+windowName[period]+' mg h/L',n,o,a,m,r,'',w,reset??'']),
   ...matched.map(([minutes,hour,key,n,o,a,m,r,w,cut])=>[doseSource(minutes,hour,key),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h '+doseClock(hour)+' '+doseLabel[key]+doseNote(minutes,hour,key),n,o,a,m,r,'',w,'',cut??'']),
+  ...spaced.filter(row=>row!==firstTiming).map(([dose,key,n,o,sd,a,m,r,log])=>[src(spacedStudy),'Healthy day 12 placebo LD/CD 100/25 mg every 5 h dose '+dose+' mean '+spacedLabel[key],n,o,a,m,r,sd,'','','',log??'']),
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
-  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(11-row.length).fill(''))))
+  ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(12-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
