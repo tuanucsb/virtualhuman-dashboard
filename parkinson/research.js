@@ -34,6 +34,8 @@
  #research .sdRow i{background:#aedbd6;height:12px;border-radius:4px}
  #research .sdRow b{background:#006e68;border-radius:50%;width:10px;height:10px;top:1px;margin-left:-5px}
  #research .sdRow em{background:#af4f14;width:2px;height:22px;top:-5px;margin-left:-1px}
+ #research .seedStrip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:580px;margin:14px 0 8px}
+ #research .seedStrip span{color:white;text-align:center;border-radius:4px;padding:5px 0;font-weight:bold}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
  #research input{min-width:110px;flex:1;accent-color:#006e68}
  #research .read{display:block;font-size:15px;font-weight:600;color:#006e68}
@@ -71,6 +73,29 @@
  const methods=['Agent','M19','Original','Lag only']
  const devRows=dev ? dev.panels.flatMap((rows,i)=>rows.map(([n,peak,area],j)=>
    [i+1,methods[j],dev.size,n,100*n/dev.size,peak,area])) : []
+ const search=alt?.search
+ const checks=search?.panels.slice(2) || []
+ const displayedLoss=k=>[
+   number(Math.max(...search.panels.slice(0,2).map(row=>row[k])),5),
+   number(checks.reduce((sum,row)=>sum+row[k],0)/checks.length,5)]
+ const wins=checks.filter(r=>r[1]<r[3]).length
+ const ties=checks.filter(r=>r[1]===r[3]).length
+ const searchPanel=search?`<section id="developmentSearch"><div class="tag">Agent selection · development evidence only</div>
+ <h2>Does the fit hold up in other simulated groups?</h2>
+ <p>The agents tested ${search.new} proposals distinct from those in the previous ${search.prior_runs} runs and retested the strongest recent equation. ${search.retained?'They kept the recent equation.':'They selected a new equation with a lower worst-case loss on the two development panels.'}</p>
+ <p>After selection, the agent had lower loss than M19 in <b>${wins} of ${checks.length}</b> additional simulations, higher loss in ${checks.length-wins-ties} and equal loss in ${ties}.</p>
+ <div class="seedStrip" aria-hidden="true">${checks.map(row=>`<span style="background:${row[1]===row[3]?'#64788a':row[1]<row[3]?'#006e68':'#aa4f16'}">${row[1]===row[3]?'=':row[1]<row[3]?'↓':'↑'}</span>`).join('')}</div>
+ <small>One cell per simulated group. ↓ lower loss · ↑ higher loss · = tie. Each group has 2,048 profiles. These reuse the same published targets and add no clinical trials.</small>
+ ${tab(['Model','Selection · worst loss','Additional simulations · mean loss'],
+ ['Selected agent','Best recent equation','M19'].map((name,i)=>[name,...displayedLoss(i+1)]))}
+ <details><summary>How the agents select and retest equations</summary>
+ <p>The agents compare each proposal’s transit multipliers on the same two development panels. A root mean square difference below 0.001 from M19 or a recent or current proposal triggers a revision. A new selection must improve on the best recent equation’s larger loss across the two panels.</p>
+ <pre class="method">Loss = |early % / 74.4 − 1|
+     + |median peak / 1.80 − 1|
+     + |median area / 131 − 1|</pre>
+ <p><a href="${contin}">Contin et al.</a> report the fraction peaking by 45 minutes among 500 people with parkinsonism. <a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4">Supplementary Table 4</a> gives the median peak in mg/L and three-hour area in mg·min/L for 413 given 100 mg. The model combines these different groups as development targets. Zero loss would match all three.</p>
+ <p>The same simulated people and assay draws are paired across models. The extra panels test sensitivity to simulated variation. They do not influence selection or test clinical accuracy.</p></details>
+ <p><button type="button" id="downloadSearch">Download development losses · CSV</button></p></section>`:''
  const devCheck=dev ? `<section><div class="tag">Development data · separate from trial scores</div>
  <h2>Do faster peaks also reach higher concentrations?</h2>
  <p>Contin and colleagues grouped patients by when plasma levodopa peaked. The group peaking by 45 minutes had a 33% higher median peak and a 10% higher median three-hour exposure after adjusting for dose per kilogram. The model can reproduce the fraction peaking early while missing the difference between groups.</p>
@@ -296,6 +321,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${searchPanel}
  ${spreadPanel}
  ${pdMagnitude}
  ${thirdDose}
@@ -361,6 +387,9 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(search) $('downloadSearch').onclick=()=>save('development-losses',[
+  ['purpose','seed','selected_loss','recent_best_loss','M19_loss','profiles'],
+  ...search.panels.map((row,i)=>[i<2?'selection':'sensitivity',...row,2048])])
  if(spread.length) $('downloadSpread').onclick=()=>save('peak-timing-spread',[
   ['source','scenario','study_n','reported_SD_min','model_mean_min','model_SD_min','group_SD_p025_min','group_SD_p975_min','simulated_profiles','simulated_groups'],
   ...spread.map(([id,k,...v])=>[src(id),spreadLabel[k],...v,4096,10000])])
