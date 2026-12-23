@@ -27,13 +27,15 @@
  #research .aucPair b,#research .doseTime b{text-align:right;font-variant-numeric:tabular-nums}
  #research .aucPair span,#research .doseTime span{background:#dee9e9;border-radius:3px;overflow:hidden}
  #research .aucPair i,#research .doseTime i{display:block;height:11px}
- #research .sdRow{display:grid;grid-template-columns:6rem 1fr 2.4rem;gap:7px;align-items:center;font-size:14px;margin:16px 0}
+ #research .sdRow,#research .doseCompare{display:grid;grid-template-columns:6rem 1fr 2.4rem;gap:7px;align-items:center;font-size:14px;margin:16px 0}
  #research .sdRow strong{text-align:right;font-variant-numeric:tabular-nums}
- #research .sdRow div{position:relative;height:12px;background:#e4ebed;border-radius:4px}
- #research .sdRow i,#research .sdRow b,#research .sdRow em{position:absolute;display:block}
- #research .sdRow i{background:#aedbd6;height:12px;border-radius:4px}
- #research .sdRow b{background:#006e68;border-radius:50%;width:10px;height:10px;top:1px;margin-left:-5px}
- #research .sdRow em{background:#af4f14;width:2px;height:22px;top:-5px;margin-left:-1px}
+ #research .sdRow div,#research .doseCompare div{position:relative;height:12px;background:#e4ebed;border-radius:4px}
+ #research .sdRow i,#research .sdRow b,#research .sdRow em,#research .doseCompare i,#research .doseCompare b,#research .doseCompare em{position:absolute;display:block}
+ #research .sdRow i,#research .doseCompare i{background:#aedbd6;height:12px;border-radius:4px}
+ #research .sdRow b,#research .doseCompare b{background:#006e68;border-radius:50%;width:10px;height:10px;top:1px;margin-left:-5px}
+ #research .sdRow em,#research .doseCompare em{background:#af4f14;width:2px;height:22px;top:-5px;margin-left:-1px}
+ #research .doseCompare{grid-template-columns:3.6rem 1fr 6.7rem;font-variant-numeric:tabular-nums}
+ #research .doseCompare span:last-child{text-align:right}
  #research .seedStrip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:580px;margin:14px 0 8px}
  #research .seedStrip span{color:white;text-align:center;border-radius:4px;padding:5px 0;font-weight:bold}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
@@ -51,7 +53,7 @@
  nav.className='labNav'
  const repeated=data.sensitivity?.repeat || []
  const daytime=data.sensitivity?.daytime || []
- const count=9+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const count=9+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -96,6 +98,41 @@
  <p><a href="${contin}">Contin et al.</a> report the fraction peaking by 45 minutes among 500 people with parkinsonism. <a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4">Supplementary Table 4</a> gives the median peak in mg/L and three-hour area in mg·min/L for 413 given 100 mg. The model combines these different groups as development targets. Zero loss would match all three.</p>
  <p>The same simulated people and assay draws are paired across models. The extra panels test sensitivity to simulated variation. They do not influence selection or test clinical accuracy.</p></details>
  <p><button type="button" id="downloadSearch">Download development losses · CSV</button></p></section>`:''
+ const groups=alt?.dose_groups || []
+ const table4='https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4'
+ const groupLabel={peak:'Peak · mg/L',area:'3 h area · mg·min/L',time:'Peak time · min'}
+ const groupPlot=(key,title,max,digits)=>{
+   const series=groups.filter(r=>r[1]===key)
+   max=Math.max(max,...series.map(([dose,,n,o,a,,,band])=>Math.ceil(Math.max(o[1],a[1],band[1])*(key==='time'?1:100/dose))))
+   const pct=x=>100*x/max+'%'
+   const rows=series.map(([dose,,n,obs,agent,,,band])=>{
+     const factor=key==='time'?1:100/dose
+     const [lo,hi]=band.map(v=>v*factor)
+     const o=obs[1]*factor, a=agent[1]*factor
+     return `<div class="doseCompare"><span>${dose} mg</span>
+       <div aria-hidden="true"><i style="left:${pct(lo)};width:${pct(hi-lo)}"></i>
+       <b style="left:${pct(a)}"></b><em style="left:${pct(o)}"></em></div>
+       <span>${number(o,digits)} / ${number(a,digits)}</span></div>`
+   }).join('')
+   return `<article><b>${title}</b><small>Reported / agent · scale 0–${max}</small>${rows}</article>`
+ }
+ const quartileText=(x,p)=>number(x[1],p)+' ['+number(x[0],p)+'–'+number(x[2],p)+']'
+ const groupPanel=groups.length?`<section><div class="tag">Development study · four dose groups</div>
+ <h2>Does exposure rise in proportion to the dose?</h2>
+ <p>In the model, doubling the dose doubles plasma concentration at every draw and leaves the peak time unchanged. In the study, median peak time was 30 minutes in the 50 and 100 mg groups and 45 minutes in the 150 and 200 mg groups.</p>
+ <p>Each patient took their usual morning dose. Different people made up each group, so the comparisons cannot tell us how changing a single person’s dose would affect their response.</p>
+ <div class="plotGrid">${groupPlot('peak','Peak per 100 mg · mg/L',4,2)}${groupPlot('area','Area per 100 mg · mg·min/L',250,1)}${groupPlot('time','Peak time · min',90,0)}</div>
+ <p>The orange mark shows the reported median. The teal dot shows the simulated median. Shading covers the middle 95% of medians from 5,000 simulated groups of the reported size. These ranges describe sampling variation under fixed model assumptions.</p>
+ <details><summary>Actual doses, group sizes, quartiles and methods</summary>
+ ${tab(['Dose · measure','n','Reported','Agent','M19','Original','Agent median range'],groups.map(([dose,key,n,o,a,m,r,band])=>{
+   const p=key==='time'?0:2
+   return [dose+' mg<small>'+groupLabel[key]+'</small>',n,...[o,a,m,r].map(x=>quartileText(x,p)),band.map(v=>number(v,p)).join('–')]
+ }))}
+ <p>Each cell shows the median [25th–75th percentiles] in the original units. Only the last column gives the simulated range of group medians. For the charts, multiply peak and area by 100 divided by the dose in mg. Time stays in minutes.</p>
+ <p><a href="${contin}">Contin et al., Results</a> give the group sizes. <a href="${table4}">Supplementary Table 4</a> gives the quartiles. The cohort included 500 people with parkinsonism taking standard-release levodopa with carbidopa or benserazide. They fasted overnight and received a low-protein breakfast after 75–90 minutes.</p>
+ <p>For each of 4,096 synthetic profiles use the same parameters and assay factors at each dose. Find the earliest maximum on the 0, 15, 30, 45, 60, 75, 90, 120, 150 and 180 minute clock. Integrate each curve with linear trapezoids. The model omits breakfast and does not recreate differences in patient characteristics between dose groups.</p>
+ <p>The 100 mg median peak and area are already development targets. These descriptive comparisons add no independent trial and do not change model selection.</p></details>
+ <p><button type="button" id="downloadDoseGroups">Download dose groups and quartiles · CSV</button></p></section>`:''
  const devCheck=dev ? `<section><div class="tag">Development data · separate from trial scores</div>
  <h2>Do faster peaks also reach higher concentrations?</h2>
  <p>Contin and colleagues grouped patients by when plasma levodopa peaked. The group peaking by 45 minutes had a 33% higher median peak and a 10% higher median three-hour exposure after adjusting for dose per kilogram. The model can reproduce the fraction peaking early while missing the difference between groups.</p>
@@ -252,6 +289,20 @@ Mean AUC = sum of individual areas / 4,096
 Relative error = 100 × (simulated / reported − 1)</pre>
  <p>Frel is a relative exposure multiplier and can exceed one. CLapp is apparent oral clearance in L/h. This check cannot separate these factors. The model integrates a continuous single-dose curve without assay noise. Published areas use sampled concentrations with extrapolation. Finite three-hour development areas and last-measurable areas are different endpoints.</p>
  <p><a href="${studyTable}">Table 5</a> supplies the placebo levodopa/carbidopa rows. Sampling ends at 24 hours for Study 1 and 12 hours for Study 2. Study 1’s registry lists only the truncated area, so its AUC to infinity comes from the paper and we omit an uncertain endpoint count. <a href="${src('NCT02169414')}">Study 2’s third registered outcome</a> agrees with its paper. ${hsu} supplies the 12-hour fasting comparison. Divide ng·h/mL by 1,000 to obtain mg·h/L. The first two rows reuse the timing panel. Hsu uses its separate simulation seed.</p></details></section>` : ''
+ const fastingRows=alt?.chase || []
+ const chaseSource='https://doi.org/10.1002/cpdd.1360'
+ const fastingLabel={peak:'Mean peak · mg/L',time:'Median peak time · min',area:'Mean AUC to infinity · mg·h/L'}
+ const fastingPanel=fastingRows.length?`<section><div class="tag">Healthy volunteers · fasting crossover · n = 45</div>
+ <h2>How well does the model reproduce a standard tablet?</h2>
+ <p><a href="${chaseSource}">Chase et al., Table 1</a> report a single immediate-release reference tablet containing 25 mg carbidopa and 100 mg levodopa. The model reuses Parkinson’s profiles in this healthy population. This retrospective comparison is separate from the seven timing studies.</p>
+ ${tab(['Levodopa','Reported','Agent','M19','Original','Agent − reported'],fastingRows.map(([key,n,o,sd,a,m,r])=>{
+   const p=key==='time'?1:3
+   return [fastingLabel[key],number(o,p)+(sd===null?'':' ± '+number(sd,p)),...[a,m,r].map(v=>number(v,p)),(a>o?'+':'')+number(a-o,p)]
+ }))}
+ <details><summary>Arm selection, sampling times and statistic definitions</summary>
+ <p>Use the first fasting column in the levodopa block. Of 57 enrolled, 48 received a dose and 45 completed the crossover. Exclude the scored tablet, the fed period, carbidopa concentrations and the 22-person dosing substudy. Participants fasted at least ten hours before and four hours after the tablet.</p>
+ <p>The reported peak is a mean ± SD. The peak time is a median of 0.99 hours (range 0.24–2.52), converted to 59.4 minutes. The AUC is the mean extrapolated to infinity. We omit its SD pending verification of the printed value. Divide concentrations and areas by 1,000 for mg/L and mg·h/L.</p>
+ <p>After predose, blood draws occurred at 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 480, 600, 720, 960 and 1,440 minutes. Average the individual sampled maxima and take the median of their earliest times. Simulated area uses the continuous integral, with the same apparent clearance and availability as the Hsu comparison. No trial values were used for fitting.</p></details></section>`:''
  const spaced=alt?.five_hour || []
  const spacedStudy='NCT02170376'
  const firstTiming=spaced.find(r=>r[0]===1&&r[1]==='time')
@@ -326,7 +377,9 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${pdMagnitude}
  ${thirdDose}
  ${dayPanel}
+ ${groupPanel}
  ${devCheck}
+ ${fastingPanel}
  ${spacedPanel}
  ${magnitude}
  ${totalArea}
@@ -387,6 +440,9 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(groups.length) $('downloadDoseGroups').onclick=()=>save('development-dose-groups',[
+  ['source','dose_mg','endpoint','observed_n',...['reported','agent','M19','original'].flatMap(k=>['q25','median','q75'].map(v=>k+'_'+v)),'agent_group_median_p025','agent_group_median_p975','profiles','replicates'],
+  ...groups.map(([dose,key,n,o,a,m,r,band])=>[table4,dose,groupLabel[key],n,...o,...a,...m,...r,...band,4096,5000])])
  if(search) $('downloadSearch').onclick=()=>save('development-losses',[
   ['purpose','seed','selected_loss','recent_best_loss','M19_loss','profiles'],
   ...search.panels.map((row,i)=>[i<2?'selection':'sensitivity',...row,2048])])
@@ -406,6 +462,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ...windows.map(([minutes,period,n,o,a,m,r,w,reset])=>[daySource(minutes),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h geometric mean AUC '+windowName[period]+' mg h/L',n,o,a,m,r,'',w,reset??'']),
   ...matched.map(([minutes,hour,key,n,o,a,m,r,w,cut])=>[doseSource(minutes,hour,key),'Stocchi PD standard LD/CD 100/25 mg every '+minutes/60+' h '+doseClock(hour)+' '+doseLabel[key]+doseNote(minutes,hour,key),n,o,a,m,r,'',w,'',cut??'']),
   ...spaced.filter(row=>row!==firstTiming).map(([dose,key,n,o,sd,a,m,r,log])=>[src(spacedStudy),'Healthy day 12 placebo LD/CD 100/25 mg every 5 h dose '+dose+' mean '+spacedLabel[key],n,o,a,m,r,sd,'','','',log??'']),
+  ...fastingRows.map(([key,n,o,sd,a,m,r])=>[chaseSource,'Chase Table 1 healthy fasting reference CD/LD 25/100 mg '+fastingLabel[key],n,o,a,m,r,sd??'']),
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
