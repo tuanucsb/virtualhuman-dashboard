@@ -303,6 +303,20 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p>Use the first fasting column in the levodopa block. Of 57 enrolled, 48 received a dose and 45 completed the crossover. Exclude the scored tablet, the fed period, carbidopa concentrations and the 22-person dosing substudy. Participants fasted at least ten hours before and four hours after the tablet.</p>
  <p>The reported peak is a mean ± SD. The peak time is a median of 0.99 hours (range 0.24–2.52), converted to 59.4 minutes. The AUC is the mean extrapolated to infinity. We omit its SD pending verification of the printed value. Divide concentrations and areas by 1,000 for mg/L and mg·h/L.</p>
  <p>After predose, blood draws occurred at 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 480, 600, 720, 960 and 1,440 minutes. Average the individual sampled maxima and take the median of their earliest times. Simulated area uses the continuous integral, with the same apparent clearance and availability as the Hsu comparison. No trial values were used for fitting.</p></details></section>`:''
+ const meal=alt?.meal
+ const mealPanel=meal?`<section id="mealChallenge"><div class="tag">Same 45 healthy volunteers · scored tablet</div>
+ <h2>Can a delay alone explain the effect of a meal?</h2>
+ <p>After a high-fat meal the median peak came later and the mean peak was lower. Compare those changes with an extra wait before levodopa enters the existing model. The simulation uses 4,096 Parkinson’s profiles and keeps the blood draw times fixed.</p>
+ <label for="mealDelay">Extra simulated wait </label>
+ <select id="mealDelay">${[0,15,30,60].map(d=>'<option value="'+d+'"'+(d===30?' selected':'')+'>'+d+' min</option>').join('')}</select>
+ <div id="mealResult" aria-live="polite"></div>
+ <p>Observed changes compare fed with fasting. Each model compares the selected wait with zero extra wait. Percentages use group means. Minutes compare group medians.</p>
+ <details><summary>Measured concentrations, units and model assumptions</summary>
+ ${tab(['Condition','Mean peak ± SD · mg/L','Median peak time [range] · min','Mean AUC to infinity ± SD · mg·h/L'],
+ meal.measured.map(([arm,n,p,s,t,lo,hi,a,u])=>[arm==='fed'?'Fed':'Fasting',number(p,3)+' ± '+number(s,3),number(t,1)+' ['+number(lo,1)+'–'+number(hi,1)+']',number(a,3)+' ± '+number(u,3)]))}
+ <p><a href="${chaseSource}">Chase et al., Table 1, levodopa columns 2 and 3</a>. Both periods used one scored immediate-release 25/100 mg carbidopa/levodopa tablet after an overnight fast. In the fed period participants took the tablet 30 ± 1 minutes after starting an 800–1,000 kcal meal. This interval describes the protocol. It does not measure gastric delay.</p>
+ <p>The generic tablet above belongs to a different period. The simulation has no formulation effect. Its zero-delay curve and sampling times are the same as in the generic comparison. A shift preserves the continuous peak and total area. Fixed draws can miss the peak, so sampled heights can change. The study contributed no fitting targets and counts once.</p></details>
+ <p><button type="button" id="downloadMeal">Download observations and all wait scenarios · CSV</button></p></section>`:''
  const spaced=alt?.five_hour || []
  const spacedStudy='NCT02170376'
  const firstTiming=spaced.find(r=>r[0]===1&&r[1]==='time')
@@ -380,6 +394,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${groupPanel}
  ${devCheck}
  ${fastingPanel}
+ ${mealPanel}
  ${spacedPanel}
  ${magnitude}
  ${totalArea}
@@ -439,6 +454,27 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ if(meal){
+  const [fast,fed]=meal.measured
+  const values=(d,m)=>meal.simulated.find(r=>r[0]===d && r[1]===m).slice(2)
+  const measures=r=>[r[2],r[4],r[7]]
+  const change=(a,b,i)=> i===1 ? b-a : 100*(b/a-1)
+  const signed=(v,i)=>(v>0?'+':'')+number(v,1)+(i===1?' min':'%')
+  function compareMeal(){
+   const delay=Number($('mealDelay').value)
+   const rows=['Mean peak','Median peak time','Mean total area'].map((name,i)=>{
+    const diff=(a,b)=>signed(change(a[i],b[i],i),i)
+    return [name,diff(measures(fast),measures(fed)),...['agent','M19','original'].map(m=>diff(values(0,m),values(delay,m)))]
+   })
+   $('mealResult').innerHTML=tab(['Measure','Observed','Agent','M19','Original'],rows)
+  }
+  $('mealDelay').onchange=compareMeal
+  compareMeal()
+  $('downloadMeal').onclick=()=>save('meal-delay',[
+   ['study','kind','condition','model','extra_wait_min','n','mean_peak_mg_L','sd_peak_mg_L','median_time_min','min_time_min','max_time_min','mean_AUC_inf_mg_h_L','sd_AUC_inf_mg_h_L'],
+   ...meal.measured.map(([arm,n,...r])=>[chaseSource,'observed',arm,'','',n,...r]),
+   ...meal.simulated.map(([d,m,p,t,a])=>[chaseSource,'simulated','fixed delay',m,d,4096,p,'',t,'','',a,''])])
  }
  if(groups.length) $('downloadDoseGroups').onclick=()=>save('development-dose-groups',[
   ['source','dose_mg','endpoint','observed_n',...['reported','agent','M19','original'].flatMap(k=>['q25','median','q75'].map(v=>k+'_'+v)),'agent_group_median_p025','agent_group_median_p975','profiles','replicates'],
