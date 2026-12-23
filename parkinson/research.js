@@ -17,6 +17,7 @@
  .labNav a{padding:10px 15px;border-radius:7px;background:#e0f0ee;font-weight:650;text-decoration:none}
  .labNav a:first-child{background:#006e68;color:white}
  .labNav small{margin-left:auto}.labNav a:hover{text-decoration:underline}
+ #fedPlot article{min-width:0}#fedPlot table{white-space:normal}#fedPlot td,#fedPlot th{padding:7px 3px}
  #research .labMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:18px 0}
  #research .labMetrics article{margin:0;padding:14px;border-top:3px solid #08796e}
  #research .labMetrics strong{font-size:26px;display:block;font-variant-numeric:tabular-nums}
@@ -53,7 +54,7 @@
  nav.className='labNav'
  const repeated=data.sensitivity?.repeat || []
  const daytime=data.sensitivity?.daytime || []
- const count=9+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const count=9+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -317,6 +318,26 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p><a href="${chaseSource}">Chase et al., Table 1, levodopa columns 2 and 3</a>. Both periods used one scored immediate-release 25/100 mg carbidopa/levodopa tablet after an overnight fast. In the fed period participants took the tablet 30 ± 1 minutes after starting an 800–1,000 kcal meal. This interval describes the protocol. It does not measure gastric delay.</p>
  <p>The generic tablet above belongs to a different period. The simulation has no formulation effect. Its zero-delay curve and sampling times are the same as in the generic comparison. A shift preserves the continuous peak and total area. Fixed draws can miss the peak, so sampled heights can change. The study contributed no fitting targets and counts once.</p></details>
  <p><button type="button" id="downloadMeal">Download observations and all wait scenarios · CSV</button></p></section>`:''
+ const fedRows=alt?.fed || []
+ const fedSource='https://doi.org/10.1016/j.clinthera.2020.04.004'
+ const fedName=['Agent','M19','Original','60 min wait','Distributed input','Earlier morning dose','Later morning dose']
+ const fedMeasure=k=>k==='time'?'Median peak time · min':k==='peak'?'Mean peak · mg/L':k==='0'?'Predose · mg/L':k+' min · mg/L'
+ const fedPanel=fedRows.length?`<section id="fedStudy">
+ <div class="tag">Parkinson’s disease · oral comparator · ${linkTo('https://clinicaltrials.gov/study/NCT03887884','NCT03887884')}</div>
+ <h2>What happens after a meal?</h2>
+ <p>After a high-fat, high-protein meal, the reported median time to peak was <b>${fedRows[7][1]} minutes</b>. The agent predicted <b>${fedRows[7][4]} minutes</b> with its usual absorption model. The trial also measured levodopa remaining from morning medication. The model underestimates that starting concentration.</p>
+ <div class="control"><label for="fedScenario">Compare observations with</label>
+ <select id="fedScenario">${fedName.map((name,i)=>'<option value="'+(i+4)+'">'+name+'</option>').join('')}</select></div>
+ <div id="fedPlot" aria-live="polite"></div>
+ <p>Only the first 45 minutes appear in the plot. Peak statistics use all ten postdose draws through four hours. A fixed wait and a distributed input both add 60 minutes on average. One shifts the entire response. The other spreads absorption over time.</p>
+ <details><summary>Trial extract, simulation assumptions and all seven scenarios</summary>
+ ${tab(['Measure','Reported',...fedName],fedRows.map(([k,o,s,u,...v])=>[
+   fedMeasure(k),k==='time'?o+' ['+s+'–'+u+']':number(o,4)+' ± '+number(s,4),...v.map(x=>number(x,k==='time'?1:4))]))}
+ <p><a href="${fedSource}">Clinical Therapeutics, Table II, page 1042</a> gives arithmetic means ± SD and median peak time [range]. The predose mean comes from Pharmacokinetics Findings. Of 23 randomized, 20 were in the primary analysis population. The oral column lists 19, with some measurements excluded. The exact count for each row is uncertain. We excluded the inhaled arm.</p>
+ <p>Patients took their usual medication 4–5 hours before the meal. The oral treatment was 25 mg carbidopa and 100 mg levodopa 30 minutes after the meal began. Samples came before treatment and at 5, 10, 15, 30, 45, 60, 90, 120, 180 and 240 minutes. Concentrations include residual drug.</p>
+ <p>Each simulation uses 4,096 Parkinson’s profiles. We assume one prior 100 mg levodopa tablet five hours earlier. The two morning scenarios move it to 5½ or 4½ hours earlier. The wait and distributed scenarios change only the new input. The latter averages nine equal contributions with extra delays from 0 to 120 minutes in 15-minute steps.</p>
+ <p>The scenarios do not reconstruct each patient’s medication history. None enters the agent fit or seven-study score. Similar timing alone cannot establish the mechanism or predict clinical benefit.</p></details>
+ <p><button type="button" id="downloadFed">Download fed study and scenarios · CSV</button></p></section>`:''
  const fluctuation=alt?.fluctuation || []
  const frequencySource='https://accp1.onlinelibrary.wiley.com/doi/full/10.1002/cpdd.1360'
  const rangeLabel={min:'Minimum',max:'Maximum',range:'Peak minus minimum'}
@@ -411,6 +432,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${fedPanel}
  ${frequencyPanel}
  ${searchPanel}
  ${spreadPanel}
@@ -480,6 +502,31 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ if(fedRows.length){
+  const early=fedRows.slice(0,6)
+  const top=Math.ceil(2*Math.max(...early.flatMap(r=>[r[1],...r.slice(4)])))/2
+  const x=t=>42+Number(t)*7.4, y=v=>140-126*v/top
+  const line=(k,color,dash)=>`<polyline fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="${dash}" points="${early.map(r=>x(r[0])+','+y(r[k])).join(' ')}"/>
+   ${early.map(r=>`<circle cx="${x(r[0])}" cy="${y(r[k])}" r="3.6" fill="${color}"><title>${r[0]} min · ${number(r[k],4)} mg/L</title></circle>`).join('')}`
+  function fedPlot(){
+   const k=Number($('fedScenario').value), name=fedName[k-4]
+   $('fedPlot').innerHTML=`<div class="plotGrid"><article>
+   <b>Mean plasma levodopa · mg/L</b>
+   <svg style="display:block;width:100%;max-width:580px" viewBox="0 0 400 181" role="img" aria-label="Mean levodopa concentrations through 45 minutes. Values in the table below.">
+   ${[0,.25,.5,.75,1].map(p=>`<path d="M42 ${y(p*top)}h333" stroke="#cedcdb"/><text x="35" y="${y(p*top)+4}" text-anchor="end">${number(p*top,2)}</text>`).join('')}
+   ${early.map(r=>`<text x="${x(r[0])}" y="157" text-anchor="middle">${r[0]}</text>`).join('')}
+   <text x="210" y="176" text-anchor="middle">Minutes after tablet</text>
+   ${line(k,'#00776d','6 4')}${line(1,'#ab5019','none')}</svg>
+   <small><b style="color:#963d09">Solid · Reported</b> &nbsp; <b style="color:#006e68">Dashed · ${name}</b></small></article>
+   <article>${tab(['Measure','Reported',name],[fedRows[0],fedRows[6],fedRows[7]].map(r=>[
+    fedMeasure(r[0]),number(r[1],r[0]==='time'?1:4),number(r[k],r[0]==='time'?1:4)]))}</article></div>`
+  }
+  $('fedScenario').onchange=fedPlot
+  fedPlot()
+  $('downloadFed').onclick=()=>save('fed-oral-PD',[
+   ['trial','source','locator','oral_column_n','endpoint_n','measure','statistic','unit','reported','sd','range_min','range_max','profiles','agent','M19','original','agent_wait_60','agent_distributed_0_120','agent_prior_330','agent_prior_270'],
+   ...fedRows.map(([k,o,s,u,...v])=>['NCT03887884',fedSource,k==='0'?'Pharmacokinetics Findings':'Table II p1042',19,'',fedMeasure(k),k==='time'?'median':'arithmetic mean',k==='time'?'min':'mg/L',o,u===null?s:'',u===null?'':s,u??'',4096,...v])])
  }
  if(span.length===2) $('downloadFrequency').onclick=()=>save('dosing-frequency',[
   ['source','table','population','n','levodopa_mg','carbidopa_mg','dose_hours','window_start_min','window_end_min','step_min','measure','reported_mean_mg_L','reported_sd_mg_L','profiles','agent_mean_mg_L','M19_mean_mg_L','original_mean_mg_L','agent_final_dose_delayed_30_min_mean_mg_L'],
