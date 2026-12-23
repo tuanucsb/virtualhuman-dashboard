@@ -23,10 +23,10 @@
  #research .plotGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
  #research .plotGrid article{margin:0;background:#f6fafa;border-radius:10px;padding:14px}
  #research .plotGrid h3{margin:0}#research svg{font-size:12px}
- #research .aucPair,#research .doseTime{display:grid;grid-template-columns:5.1rem 1fr 4rem;align-items:center;gap:6px;margin:10px 0;font-size:14px}
- #research .aucPair b,#research .doseTime b{text-align:right;font-variant-numeric:tabular-nums}
- #research .aucPair span,#research .doseTime span{background:#dee9e9;border-radius:3px;overflow:hidden}
- #research .aucPair i,#research .doseTime i{display:block;height:11px}
+ #research .rangeBar,#research .aucPair,#research .doseTime{display:grid;grid-template-columns:5.1rem 1fr 4rem;align-items:center;gap:6px;margin:10px 0;font-size:14px}
+ #research .rangeBar b,#research .aucPair b,#research .doseTime b{text-align:right;font-variant-numeric:tabular-nums}
+ #research .rangeBar span,#research .aucPair span,#research .doseTime span{background:#dee9e9;border-radius:3px;overflow:hidden}
+ #research .rangeBar i,#research .aucPair i,#research .doseTime i{display:block;height:11px}
  #research .sdRow,#research .doseCompare{display:grid;grid-template-columns:6rem 1fr 2.4rem;gap:7px;align-items:center;font-size:14px;margin:16px 0}
  #research .sdRow strong{text-align:right;font-variant-numeric:tabular-nums}
  #research .sdRow div,#research .doseCompare div{position:relative;height:12px;background:#e4ebed;border-radius:4px}
@@ -301,7 +301,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  }))}
  <details><summary>Arm selection, sampling times and statistic definitions</summary>
  <p>Use the first fasting column in the levodopa block. Of 57 enrolled, 48 received a dose and 45 completed the crossover. Exclude the scored tablet, the fed period, carbidopa concentrations and the 22-person dosing substudy. Participants fasted at least ten hours before and four hours after the tablet.</p>
- <p>The reported peak is a mean ± SD. The peak time is a median of 0.99 hours (range 0.24–2.52), converted to 59.4 minutes. The AUC is the mean extrapolated to infinity. We omit its SD pending verification of the printed value. Divide concentrations and areas by 1,000 for mg/L and mg·h/L.</p>
+ <p>The reported peak is a mean ± SD. The peak time is a median of 0.99 hours (range 0.24–2.52), converted to 59.4 minutes. The AUC is the mean extrapolated to infinity. The publisher’s HTML Table 1 reports 2,300 ± 555 ng·h/mL. Divide concentrations and areas by 1,000 for mg/L and mg·h/L.</p>
  <p>After predose, blood draws occurred at 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 480, 600, 720, 960 and 1,440 minutes. Average the individual sampled maxima and take the median of their earliest times. Simulated area uses the continuous integral, with the same apparent clearance and availability as the Hsu comparison. No trial values were used for fitting.</p></details></section>`:''
  const meal=alt?.meal
  const mealPanel=meal?`<section id="mealChallenge"><div class="tag">Same 45 healthy volunteers · scored tablet</div>
@@ -317,6 +317,31 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p><a href="${chaseSource}">Chase et al., Table 1, levodopa columns 2 and 3</a>. Both periods used one scored immediate-release 25/100 mg carbidopa/levodopa tablet after an overnight fast. In the fed period participants took the tablet 30 ± 1 minutes after starting an 800–1,000 kcal meal. This interval describes the protocol. It does not measure gastric delay.</p>
  <p>The generic tablet above belongs to a different period. The simulation has no formulation effect. Its zero-delay curve and sampling times are the same as in the generic comparison. A shift preserves the continuous peak and total area. Fixed draws can miss the peak, so sampled heights can change. The study contributed no fitting targets and counts once.</p></details>
  <p><button type="button" id="downloadMeal">Download observations and all wait scenarios · CSV</button></p></section>`:''
+ const fluctuation=alt?.fluctuation || []
+ const frequencySource='https://accp1.onlinelibrary.wiley.com/doi/full/10.1002/cpdd.1360'
+ const rangeLabel={min:'Minimum',max:'Maximum',range:'Peak minus minimum'}
+ const span=fluctuation.filter(r=>r[1]==='range')
+ const rangeTop=Math.ceil(Math.max(1,...span.flatMap(r=>r.slice(3,8))))
+ const rangeBar=(name,v,color)=>`<div class="rangeBar">${name}
+   <span aria-hidden="true"><i style="width:${100*v/rangeTop}%;background:${color}"></i></span>
+   <b>${number(v,3)}</b></div>`
+ const reduction=i=>number(100*(1-span[1][i]/span[0][i]),1)
+ const frequencyPanel=span.length===2?`<section id="doseFrequency">
+ <div class="tag">Healthy volunteers · crossover subset · n = 22</div>
+ <h2>How much did plasma levels fluctuate on each schedule?</h2>
+ <p>In <a href="${frequencySource}">Chase et al., Table 2</a>, the same volunteers received 200 mg of levodopa per period. The mean difference between each person’s highest and lowest sampled levels was <b>${reduction(3)}% smaller</b> with four half tablets than with two whole tablets. The agent predicted a ${reduction(5)}% reduction using Parkinson’s profiles. We use the table values because the article’s prose gives a different percentage.</p>
+ <div class="plotGrid">${span.map(([dose,k,n,o,s,a,m,r])=>`<article>
+ <b>${dose===100?'Two doses of 100 mg · 4 hours apart':'Four doses of 50 mg · 2 hours apart'}</b>
+ ${rangeBar('Reported',o,'#ab5019')}${rangeBar('Agent',a,'#00776d')}${rangeBar('M19',m,'#376384')}${rangeBar('Original',r,'#66727c')}
+ <small>Mean range · 0–${rangeTop} mg/L</small></article>`).join('')}</div>
+ <p>Blood draws were 30 minutes apart. The comparison uses the 16 draws from 0.5 to 8 hours. These 22 volunteers also contributed to the 45-person fasting study. This is a separate check within the same trial.</p>
+ <details><summary>Six measurements, calculation and meal sensitivity</summary>
+ ${tab(['Dose · measure','Reported ± SD','Agent','M19','Original','Agent with delay'],fluctuation.map(([dose,k,n,o,s,a,m,r,w])=>[
+  dose+' mg · '+rangeLabel[k],number(o,3)+' ± '+number(s,3),...[a,m,r,w].map(v=>v===null?'—':number(v,3))]))}
+ <p>All concentrations are in mg/L. Use the levodopa rows for 0.5–8 hours. The text says 51% smaller. We calculate 100 × (1 − 994 / 1,517) from the two tabulated mean ranges. The SDs describe people within each schedule.</p>
+ <p>Participants received immediate-release carbidopa/levodopa at hours 0 and 4 (25/100 mg) or 0, 2, 4 and 6 (12.5/50 mg). A meal came around hour 5. The last column adds a hypothetical 30-minute delay only to the hour 6 dose. Earlier doses keep their original timing.</p>
+ <p>Each model reuses the same 4,096 simulated profiles. Add residual drug from earlier doses, apply assay variation once per draw and set values below 0.005 mg/L to zero. Find the minimum and maximum for each profile before averaging. Neither the dose comparison nor the meal scenario enters model fitting or establishes clinical benefit.</p></details>
+ <p><button type="button" id="downloadFrequency">Download dose schedules and measurements · CSV</button></p></section>`:''
  const spaced=alt?.five_hour || []
  const spacedStudy='NCT02170376'
  const firstTiming=spaced.find(r=>r[0]===1&&r[1]==='time')
@@ -386,6 +411,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${frequencyPanel}
  ${searchPanel}
  ${spreadPanel}
  ${pdMagnitude}
@@ -455,6 +481,9 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(span.length===2) $('downloadFrequency').onclick=()=>save('dosing-frequency',[
+  ['source','table','population','n','levodopa_mg','carbidopa_mg','dose_hours','window_start_min','window_end_min','step_min','measure','reported_mean_mg_L','reported_sd_mg_L','profiles','agent_mean_mg_L','M19_mean_mg_L','original_mean_mg_L','agent_final_dose_delayed_30_min_mean_mg_L'],
+  ...fluctuation.map(([dose,k,n,o,s,a,m,r,w])=>[frequencySource,2,'healthy',n,dose,dose/4,dose===100?'0 4':'0 2 4 6',30,480,30,k,o,s,4096,a,m,r,w??''])])
  if(meal){
   const [fast,fed]=meal.measured
   const values=(d,m)=>meal.simulated.find(r=>r[0]===d && r[1]===m).slice(2)
