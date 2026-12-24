@@ -20,6 +20,11 @@
  #research .peakBin{display:grid;grid-template-columns:4rem 1fr 4rem;gap:6px;align-items:center;margin:5px 0;font-size:13px;font-variant-numeric:tabular-nums}
  #research .peakBin b{text-align:right}#research .peakBin div{background:#dee9e9;border-radius:3px;overflow:hidden}
  #research .peakBin i{display:block;height:9px;background:#006e68}
+ #research .delayMeasure{font-size:14px;margin:16px 0;font-variant-numeric:tabular-nums}
+ #research .delayMeasure strong{display:inline-block;white-space:nowrap}
+ #research .delayMeasure div{position:relative;height:10px;margin-top:6px;border-radius:3px;background:#dee9e9}
+ #research .delayMeasure span{display:block;height:100%;border-radius:3px}
+ #research .delayMeasure i{position:absolute;top:-3px;height:16px;border-left:3px solid #163743}
  #fedPlot article{min-width:0}#fedPlot table{white-space:normal}#fedPlot td,#fedPlot th{padding:7px 3px}
  #research .labMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:18px 0}
  #research .labMetrics article{margin:0;padding:14px;border-top:3px solid #08796e}
@@ -326,6 +331,33 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  const fedSource='https://doi.org/10.1016/j.clinthera.2020.04.004'
  const fedName=['Agent','M19','Original','60 min wait','Distributed input','Earlier morning dose','Later morning dose']
  const fedMeasure=k=>k==='time'?'Median peak time · min':k==='peak'?'Mean peak · mg/L':k==='0'?'Predose · mg/L':k+' min · mg/L'
+ const delay=alt?.fed_delay
+ const delayCases=delay?[
+  ['Reported oral dose',fedRows[6][1],fedRows[6][2],...fedCounts.observed],
+  ['Spread within each dose',...delay.within],['One wait per dose',...delay.between]
+ ]:[]
+ function delayComparison(){
+  if(!delay)return ''
+  const limit=Math.ceil(Math.max(...delayCases.map(r=>r[1]))*2)/2
+  return `<section id="delayComparison">
+   <div class="tag">Paired simulations · same fed study</div>
+   <h3>Can the same average curve hide different peaks?</h3>
+   <p>Both simulations give the same mean plasma concentration at all ${delay.minutes.length} draws. But the average of individual peaks rises from <b>${number(delay.within[0],3)}</b> to <b>${number(delay.between[0],3)} mg/L</b> when each dose gets one wait instead of spreading its input over time.</p>
+   <div class="plotGrid">
+   <article><b>Individual peak · mean ± SD in mg/L</b>
+   ${delayCases.map(([label,peak,sd],i)=>`<div class="delayMeasure">${label} <strong>${number(peak,3)} ± ${number(sd,3)}</strong>
+    <div aria-hidden="true"><span style="width:${100*peak/limit}%;background:${i?'#00776d':'#ab5019'}"></span></div></div>`).join('')}
+   <small>Bars show means from 0 to ${number(limit,1)} mg/L. SD describes variation in peak height.</small></article>
+   <article><b>Peak time · median [middle half] in minutes</b>
+   ${delayCases.map(([label,,,q1,mid,q3],i)=>`<div class="delayMeasure">${label} <strong>${mid} [${q1}–${q3}]</strong>
+    <div aria-hidden="true"><span style="margin-left:${100*q1/240}%;width:${100*(q3-q1)/240}%;background:${i?'#00776d':'#ab5019'};opacity:.5"></span><i style="left:${100*mid/240}%"></i></div></div>`).join('')}
+   <small>The line marks the median on a 0–240 minute scale. Shading covers the 25th to 75th percentiles.</small></article></div>
+   <p>With one wait per dose, the middle half of peak times spans ${delay.between[4]-delay.between[2]} minutes, compared with ${fedCounts.observed[2]-fedCounts.observed[0]} minutes in the <a href="${fedSource}">oral study</a>. The group curve alone cannot tell us how absorption varied between people.</p>
+   <details><summary>How the two simulations keep the average identical</summary>
+   <p>We used ${delay.profiles.toLocaleString('en-US')} profiles and nine equally weighted delays from 0 to 120 minutes. In the first simulation each dose contributes one ninth at each delay. In the second, each profile receives the full dose at one delay at a time. We average all nine alternatives equally. The alternatives reuse the same profiles, morning exposure and measurement noise.</p>
+   <p>Averaging concentrations before finding the maximum can smooth out individual peaks. The comparison uses the first postdose maximum through 240 minutes. Simulation SD uses the full weighted distribution. The trial values come from Safirstein et al., Table II and Figure 5. This exploratory comparison uses no new participants and has no effect on model selection.</p></details>
+   <p><button type="button" id="downloadDelay">Download peak summaries and mean curves · CSV</button></p></section>`
+ }
  const fedPanel=fedRows.length?`<section id="fedStudy">
  <div class="tag">Parkinson’s disease · oral comparator · ${linkTo('https://clinicaltrials.gov/study/NCT03887884','NCT03887884')}</div>
  <h2>What happens after a meal?</h2>
@@ -441,6 +473,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${fedPanel}
+ ${delayComparison()}
  ${frequencyPanel}
  ${searchPanel}
  ${spreadPanel}
@@ -551,6 +584,11 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   }
   $('fedScenario').onchange=fedPlot
   fedPlot()
+  if(delay) $('downloadDelay').onclick=()=>save('fed-oral-delays',[
+   ['trial','series','source','locator','oral_column_n','endpoint_n','profiles','peak_mean_mg_L','peak_sd_mg_L','time_q1_min','time_median_min','time_q3_min',...delay.minutes.map(t=>'mean_mg_L_at_'+t+'min')],
+   ...delayCases.map(([label,...stats],i)=>['NCT03887884',label,i?'Simulation':fedSource,
+    i?'Nine equal weights 0 to 120 min':'Pharmacokinetics Findings + Table II + Figure 5',i?'':19,'',i?delay.profiles:'',...stats,
+    ...delay.minutes.map((t,j)=>i?delay.mean[j]:j<6?fedRows[j][1]:'')])])
   if(fedCounts) $('downloadFedTiming').onclick=()=>save('fed-oral-peak-times',[
    ['trial','series','source','locator','oral_column_n','endpoint_n','simulated_profiles','q1_min','median_min','q3_min',...fedCounts.minutes.map(t=>'simulated_count_'+t+'min')],
    ['NCT03887884','Reported',fedSource,'Figure 5 and accompanying text',19,'','',...fedCounts.observed,...fedCounts.minutes.map(()=>'')],
