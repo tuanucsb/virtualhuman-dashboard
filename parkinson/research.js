@@ -17,6 +17,9 @@
  .labNav a{padding:10px 15px;border-radius:7px;background:#e0f0ee;font-weight:650;text-decoration:none}
  .labNav a:first-child{background:#006e68;color:white}
  .labNav small{margin-left:auto}.labNav a:hover{text-decoration:underline}
+ #research .peakBin{display:grid;grid-template-columns:4rem 1fr 4rem;gap:6px;align-items:center;margin:5px 0;font-size:13px;font-variant-numeric:tabular-nums}
+ #research .peakBin b{text-align:right}#research .peakBin div{background:#dee9e9;border-radius:3px;overflow:hidden}
+ #research .peakBin i{display:block;height:9px;background:#006e68}
  #fedPlot article{min-width:0}#fedPlot table{white-space:normal}#fedPlot td,#fedPlot th{padding:7px 3px}
  #research .labMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:18px 0}
  #research .labMetrics article{margin:0;padding:14px;border-top:3px solid #08796e}
@@ -318,6 +321,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p><a href="${chaseSource}">Chase et al., Table 1, levodopa columns 2 and 3</a>. Both periods used one scored immediate-release 25/100 mg carbidopa/levodopa tablet after an overnight fast. In the fed period participants took the tablet 30 ± 1 minutes after starting an 800–1,000 kcal meal. This interval describes the protocol. It does not measure gastric delay.</p>
  <p>The generic tablet above belongs to a different period. The simulation has no formulation effect. Its zero-delay curve and sampling times are the same as in the generic comparison. A shift preserves the continuous peak and total area. Fixed draws can miss the peak, so sampled heights can change. The study contributed no fitting targets and counts once.</p></details>
  <p><button type="button" id="downloadMeal">Download observations and all wait scenarios · CSV</button></p></section>`:''
+ const fedCounts=alt?.fed_counts
  const fedRows=alt?.fed || []
  const fedSource='https://doi.org/10.1016/j.clinthera.2020.04.004'
  const fedName=['Agent','M19','Original','60 min wait','Distributed input','Earlier morning dose','Later morning dose']
@@ -330,6 +334,10 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <select id="fedScenario">${fedName.map((name,i)=>'<option value="'+(i+4)+'">'+name+'</option>').join('')}</select></div>
  <div id="fedPlot" aria-live="polite"></div>
  <p>Only the first 45 minutes appear in the plot. Peak statistics use all ten postdose draws through four hours. A fixed wait and a distributed input both add 60 minutes on average. One shifts the entire response. The other spreads absorption over time.</p>
+ ${fedCounts?`<div id="fedTiming" aria-live="polite"></div>
+ <p>Distributed input gives a median of ${fedCounts.scenarios[4][1]} minutes and an interquartile width of ${fedCounts.scenarios[4][2]-fedCounts.scenarios[4][0]} minutes. The study reported a median of ${fedCounts.observed[1]} minutes and a width of ${fedCounts.observed[2]-fedCounts.observed[0]} minutes. A matching median alone can hide differences in variability.</p>
+ <p><a href="${fedSource}">Safirstein et al., Figure 5 and accompanying text</a> report oral peak-time quartiles. These describe variation across participants. The study gives no counts by draw here. We use the first postdose maximum per simulated profile at scheduled times. Actual sampling times could vary, and a peak at the last draw could miss a later maximum.</p>
+ <p><button type="button" id="downloadFedTiming">Download quartiles and simulated counts · CSV</button></p>`:''}
  <details><summary>Trial extract, simulation assumptions and all seven scenarios</summary>
  ${tab(['Measure','Reported',...fedName],fedRows.map(([k,o,s,u,...v])=>[
    fedMeasure(k),k==='time'?o+' ['+s+'–'+u+']':number(o,4)+' ± '+number(s,4),...v.map(x=>number(x,k==='time'?1:4))]))}
@@ -521,9 +529,32 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    <small><b style="color:#963d09">Solid · Reported</b> &nbsp; <b style="color:#006e68">Dashed · ${name}</b></small></article>
    <article>${tab(['Measure','Reported',name],[fedRows[0],fedRows[6],fedRows[7]].map(r=>[
     fedMeasure(r[0]),number(r[1],r[0]==='time'?1:4),number(r[k],r[0]==='time'?1:4)]))}</article></div>`
+   if(fedCounts){
+    const [lo,mid,hi,...bins]=fedCounts.scenarios[k-4], [q1,q2,q3]=fedCounts.observed
+    const n=bins.reduce((a,b)=>a+b,0)
+    const summary=(label,l,m,h,color)=>`<div style="margin:14px 0">
+     <b style="color:${color}">${label}</b><br>
+     Median ${m} min · Middle 50% ${l}–${h} min
+     <div aria-hidden="true" style="position:relative;height:12px;margin:8px 0;border-radius:3px;background:#dee9e9">
+      <span style="position:absolute;left:${100*l/240}%;width:${100*(h-l)/240}%;background:${color};opacity:.55;height:100%"></span>
+      <span style="position:absolute;left:${100*m/240}%;top:-3px;height:18px;border-left:3px solid ${color}"></span>
+     </div></div>`
+    $('fedTiming').innerHTML=`<h3>How much did peak time vary?</h3>
+     <div class="plotGrid"><article><b>Time to each person’s highest sample</b>
+     ${summary('Reported',q1,q2,q3,'#963d09')}${summary(name,lo,mid,hi,'#006e68')}
+     <small>Both scales run from 0 to 240 minutes. The line marks the median. The shaded interval runs from the 25th to the 75th percentile.</small>
+     ${lo===hi?'<p>The middle half peaked at the same scheduled draw. The scheduled draws cannot resolve differences between samples.</p>':''}
+     </article><article><b>${name} · simulated peaks by draw</b>
+     ${bins.map((x,i)=>`<div class="peakBin"><span>${fedCounts.minutes[i]} min</span><div aria-hidden="true"><i style="width:${100*x/n}%"></i></div><b>${x>0&&100*x/n<.1?'&lt;0.1':number(100*x/n,1)}%</b></div>`).join('')}
+     <small>Share of ${n.toLocaleString('en-US')} simulated profiles. Each bar uses a 0–100% scale.</small></article></div>`
+   }
   }
   $('fedScenario').onchange=fedPlot
   fedPlot()
+  if(fedCounts) $('downloadFedTiming').onclick=()=>save('fed-oral-peak-times',[
+   ['trial','series','source','locator','oral_column_n','endpoint_n','simulated_profiles','q1_min','median_min','q3_min',...fedCounts.minutes.map(t=>'simulated_count_'+t+'min')],
+   ['NCT03887884','Reported',fedSource,'Figure 5 and accompanying text',19,'','',...fedCounts.observed,...fedCounts.minutes.map(()=>'')],
+   ...fedCounts.scenarios.map(([lo,mid,hi,...bins],i)=>['NCT03887884',fedName[i],'Simulation','First postdose maximum','','',bins.reduce((a,b)=>a+b,0),lo,mid,hi,...bins])])
   $('downloadFed').onclick=()=>save('fed-oral-PD',[
    ['trial','source','locator','oral_column_n','endpoint_n','measure','statistic','unit','reported','sd','range_min','range_max','profiles','agent','M19','original','agent_wait_60','agent_distributed_0_120','agent_prior_330','agent_prior_270'],
    ...fedRows.map(([k,o,s,u,...v])=>['NCT03887884',fedSource,k==='0'?'Pharmacokinetics Findings':'Table II p1042',19,'',fedMeasure(k),k==='time'?'median':'arithmetic mean',k==='time'?'min':'mg/L',o,u===null?s:'',u===null?'':s,u??'',4096,...v])])
