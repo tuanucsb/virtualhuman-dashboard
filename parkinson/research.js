@@ -25,6 +25,8 @@
  #research .delayMeasure div{position:relative;height:10px;margin-top:6px;border-radius:3px;background:#dee9e9}
  #research .delayMeasure span{display:block;height:100%;border-radius:3px}
  #research .delayMeasure i{position:absolute;top:-3px;height:16px;border-left:3px solid #163743}
+ #research #halfPeak .plotGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))}
+ #research #b14Rise table{white-space:normal}
  #research .halfBar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;margin:13px 0;font-size:14px;font-variant-numeric:tabular-nums}
  #research .halfBar div{grid-column:1/-1;height:9px;border-radius:3px;background:#dee9e9;overflow:hidden}
  #research .halfBar i{height:100%;display:block}
@@ -332,9 +334,14 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p><button type="button" id="downloadMeal">Download observations and all wait scenarios · CSV</button></p></section>`:''
  const durationRows=[...(alt?.duration || [])]
  if(alt?.duration_ipx066) durationRows.splice(1,0,alt.duration_ipx066)
+ const b14Timing=alt?.b14_timing
+ if(b14Timing) durationRows.splice(durationRows.length-1,0,b14Timing)
+ const b14TimingSource='https://patentimages.storage.googleapis.com/f3/68/c5/6f5ae2d452de2a/US12263148.pdf#page=59'
+ const b14ClockSource=fda.replace('#page=38','#page=39')
  const durationSD='https://pmc.ncbi.nlm.nih.gov/articles/PMC4927929/'
  const durationSources={
-  NCT03007888:['Parkinson’s · IPX203 trial','https://pmc.ncbi.nlm.nih.gov/articles/PMC6791502/','Table 2 · day 1'],
+  NCT02271503:['Parkinson’s · B14-02','https://pmc.ncbi.nlm.nih.gov/articles/PMC7654938/','Levodopa Dose and PK'],
+  NCT03007888:['Parkinson’s · B16-01','https://pmc.ncbi.nlm.nih.gov/articles/PMC6791502/','Table 2 · day 1'],
   NCT00869791:['Parkinson’s · IPX066 trial','https://pubmed.ncbi.nlm.nih.gov/21755537/','Abstract · day 1'],
   PMC5032972:['Healthy volunteers','https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/','Table 1 · levodopa']
  }
@@ -342,15 +349,25 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  const durationPanel=durationRows.length?`<section id="halfPeak">
  <div class="tag">Single dose · ${durationRows.length} existing cohorts · retrospective</div>
  <h2>How long does levodopa stay above half its peak?</h2>
- <p>${alt?.duration_ipx066?`In the two Parkinson’s trials, plasma levodopa stayed above half the individual peak for an average of <b>${durationRows[0].observed[0]} and ${durationRows[1].observed[0]} minutes</b> after immediate-release tablets. The same simulated profiles were sampled on each trial’s schedule.`:'Both studies reported an average of 90 minutes above half the individual peak.'} This measures drug exposure. It cannot tell us how long symptoms improved.</p>
+ <p>Each study measured time above half of each person’s highest sampled plasma concentration after immediate-release carbidopa/levodopa. ${b14Timing?`The three Parkinson’s studies reported means from <b>${Math.min(...durationRows.slice(0,3).map(r=>r.observed[0]))} to ${Math.max(...durationRows.slice(0,3).map(r=>r.observed[0]))} minutes</b>. The simulations reuse the same profiles on each study’s sampling schedule.`:''} This duration cannot tell us how long symptoms improved.</p>
  <div class="control"><label for="durationMethod">Calculate simulated duration using</label>
  <select id="durationMethod"><option value="0">Total time above half peak</option>
  <option value="2">First to last crossing, including gaps</option>
  <option value="3">Total time without assay noise</option></select></div>
  <div id="durationChart" aria-live="polite"></div>
+ ${b14Timing?`<div id="b14Rise">
+ <h3>How quickly did concentrations rise in B14-02?</h3>
+ <p>The median time to reach half the peak was <b>${b14Timing.rise[0]} minutes</b> in the study and <b>${number(b14Timing.medians.agent[0],1)} minutes</b> in the agent simulation. The first blood draw after dosing was at 30 minutes. Earlier crossings are estimates.</p>
+ ${tab(['Median time · min','Reported [range]','Agent','M19','Original'],['rise','peak'].map((field,j)=>{
+   const [mid,lo,hi]=b14Timing[field]
+   return [j?'Sampled peak':'First reach of half peak',mid+' ['+lo+'–'+hi+']',...durationModels.map(k=>number(b14Timing.medians[k][j],1))]
+ }))}
+ <p>We used the first crossing of half the individual peak and the earliest maximum. These medians stay fixed when you change the duration method. A straight line from zero to a maximum at the first draw reaches half at 15 minutes. This limits how well the model can resolve early absorption.</p></div>`:''}
  <details><summary>Sources, sampling and calculation</summary>
  <p>${linkTo(src('NCT03007888'),'NCT03007888')} enrolled people with advanced Parkinson’s disease and motor fluctuations. We use only the first morning dose of immediate-release carbidopa/levodopa on day 1. Patients fasted at least eight hours. Morning doses varied and rescue was possible. The healthy group received a single fasting 25/100 mg immediate-release tablet. The simulations reuse Parkinson’s profiles for that transfer check. We keep the groups separate.</p>
  ${alt?.duration_ipx066?`<p>${linkTo(src('NCT00869791'),'NCT00869791')} was a crossover study of 27 people with advanced Parkinson’s disease and motor fluctuations. We use the individualized immediate-release dose on day 1, excluding extended release and repeated dosing. The primary report gives the mean. A <a href="${durationSD}">later paper, Discussion, reference 14</a> also gives the SD. The study size is shown because the exact denominator for duration is unclear. The sampling clock comes from the registry.</p>`:''}
+ ${b14Timing?`<p>${linkTo('https://clinicaltrials.gov/study/NCT02271503','NCT02271503')} was a separate three-period crossover. Participants with advanced Parkinson’s disease took their usual morning immediate-release dose after fasting. The analysis pooled 100, 150, 200 and 250 mg levodopa doses with one quarter as much carbidopa. Of 26 randomized participants, 25 completed all treatments and 24 had plasma data.</p>
+ <p>The <a href="${durationSources[b14Timing.id][1]}">primary paper</a> reports the duration. The <a href="${b14ClockSource}">FDA review, section 4.3.3</a> supplies the sampling times. The <a href="${b14TimingSource}">patent tables, columns 62–63</a> gives the SD and both medians with ranges. Rescue stopped sampling in the trial. We simulated complete profiles. The three sources describe one study.</p>`:''}
  ${durationRows.map(r=>`<p><b>${durationSources[r.id][0]}</b> · ${linkTo(durationSources[r.id][1],durationSources[r.id][2])}. Reported mean ± SD was ${number(r.observed[0]/60,1)} ± ${number(r.observed[1]/60,1)} hours. Samples came before dosing and at ${r.minutes.join(', ')} minutes.</p>`).join('')}
  <p>For each of 4,096 simulated profiles, start at zero and join consecutive samples with straight lines. Sum the time strictly above half the profile’s own sampled maximum. Stop at the last draw. Scaling the whole profile by a positive dose factor leaves this relative threshold duration unchanged in the linear model.</p>
  <p>The exact crossing and gap rules in the papers are unclear. The second option includes any gaps below the threshold. The third recalculates both peak and duration without simulated measurement noise. Only the first calculation shows simulation SD. SD describes variation across profiles or participants. None of these results entered fitting or the seven-study timing score.</p></details>
@@ -593,10 +610,14 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   }
   $('durationMethod').onchange=drawDuration
   drawDuration()
+  const crossingFields=(r,key)=>r.id===b14Timing?.id?
+   [...r.rise,...r.peak,...r.medians[key],b14TimingSource,b14ClockSource]:Array(10).fill('')
   $('downloadDuration').onclick=()=>save('levodopa-half-peak',[
-   ['study','population','source','locator','study_or_table_n','reported_mean_h','reported_sd_h','reported_mean_min','reported_sd_min','postdose_min','model','profiles','mean_min','sd_min','first_to_last_mean_min','without_noise_mean_min','profiles_with_gaps','above_half_at_last_draw','sd_source','denominator_note'],
+   ['study','population','source','locator','study_or_table_n','reported_mean_h','reported_sd_h','reported_mean_min','reported_sd_min','postdose_min','model','profiles','mean_min','sd_min','first_to_last_mean_min','without_noise_mean_min','profiles_with_gaps','above_half_at_last_draw','sd_source','denominator_note',
+    'reported_half_rise_median_min','reported_half_rise_range_low_min','reported_half_rise_range_high_min','reported_tmax_median_min','reported_tmax_range_low_min','reported_tmax_range_high_min','simulated_half_rise_median_min','simulated_tmax_median_min','timing_source','sampling_source'],
    ...durationRows.flatMap(r=>durationModels.map((key,i)=>[r.id,...durationSources[r.id],r.n,r.observed[0]/60,r.observed[1]/60,...r.observed,r.minutes.join(' '),methods[i],4096,...r.models[key],
-    r.id==='NCT00869791'?durationSD:durationSources[r.id][1],r.id==='NCT00869791'?'Study n, duration n unconfirmed':'Table n']))])
+    r.id==='NCT00869791'?durationSD:r.id===b14Timing?.id?b14TimingSource:durationSources[r.id][1],
+    r.id==='NCT00869791'?'Study n, duration n unconfirmed':r.id===b14Timing?.id?'PK set, all doses':'Table n',...crossingFields(r,key)]))])
  }
  if(fedRows.length){
   const early=fedRows.slice(0,6)
