@@ -54,6 +54,12 @@
  #research .seedStrip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:580px;margin:14px 0 8px}
  #research .seedStrip span{color:white;text-align:center;border-radius:4px;padding:5px 0;font-weight:bold}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
+ #research .jump{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:20px 0}
+ #research .jump label{font-weight:650}
+ #researchJump{flex:1 1 14rem;min-width:0;max-width:100%;font:inherit;border:1px solid #759693;border-radius:6px;padding:10px;color:#123c3c;background:white}
+ #research .jump button{margin:0}
+ #research .toJump{background:none;border:0;color:#006e68;font:inherit;font-size:14px;text-decoration:underline;padding:6px 0;cursor:pointer}
+ #research [tabindex="-1"],#researchJump{scroll-margin-top:90px}
  #research input{min-width:110px;flex:1;accent-color:#006e68}
  #research .read{display:block;font-size:15px;font-weight:600;color:#006e68}
  #research td,#research th{text-align:right}#research th:first-child,#research td:first-child{text-align:left}
@@ -508,6 +514,8 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <header><div class="tag">Agent run ${esc(data.version)} · ${esc(data.stamp)} · Research hold</div>
  <h2>When does levodopa peak in plasma?</h2>
  <p>Agents tested ${data.models} equations after retrieving ${data.papers} literature records and ${data.trials} registry matches. ${data.pending} additional timing leads await review. Seven timing studies and ${count-7} additional studies evaluate short-term exposure. They are separate from the long-term clinical trial reports.</p></header>
+ <div class="jump"><label for="researchJump">Jump to a comparison</label>
+ <select id="researchJump"></select><button type="button" id="researchGo">Go</button></div>
  <div class="labMetrics">
  ${metric(number(absolute(pd,3))+' min','Agent · Parkinson’s mean absolute error')}
  ${metric(number(absolute(pd,4))+' min','M19 · same two trials')}
@@ -562,6 +570,23 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  <p><button type="button" id="downloadSeries">Download paired curves · CSV</button> <button type="button" id="downloadChecks">Download study checks · CSV</button></p></section>
  <p>${guide} · ${evidence} · ${linkTo('equations.html#exposure','Oral exposure equations')}</p>`
  menu.after(panel)
+ const jump=$('researchJump')
+ const topics=[...panel.querySelectorAll('section > h2, #delayComparison > h3')]
+ topics.forEach((heading,i)=>{
+  jump.add(new Option(heading.textContent,i))
+  heading.tabIndex=-1
+  const back=document.createElement('button')
+  back.type='button'
+  back.className='toJump'
+  back.textContent='↑ Back to comparisons'
+  back.onclick=()=>{jump.selectedIndex=i;jump.focus({preventScroll:true});jump.scrollIntoView({block:'center'})}
+  heading.parentElement.append(back)
+ })
+ $('researchGo').onclick=()=>{
+  const heading=topics[jump.selectedIndex]
+  heading.focus({preventScroll:true})
+  heading.scrollIntoView({block:'start'})
+ }
  const plot=()=>{
   const i=Number($('organTime').value)
   $('minute').textContent=i*15+' min'
@@ -595,7 +620,11 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   function drawDuration(){
    const k=Number($('durationMethod').value)
    const limit=30*Math.ceil(Math.max(...durationRows.flatMap(r=>[r.observed[0],...durationModels.flatMap(key=>[0,2,3].map(j=>r.models[key][j]))]))/30)
-   $('durationChart').innerHTML=`<div class="plotGrid">${durationRows.map(r=>{
+   const gaps=durationRows.filter(r=>['NCT03007888','NCT00869791','NCT02271503'].includes(r.id))
+    .map(r=>r.observed[0]-r.models.agent[k])
+   const shorter=gaps.filter(g=>g>0)
+   const summary=gaps.length?`<p class="durationSummary">The agent predicted a shorter mean duration in <b>${shorter.length} of ${gaps.length} Parkinson’s studies</b>.${shorter.length?' The shortfall was '+(shorter.length===1?number(shorter[0],1):number(Math.min(...shorter),1)+' to '+number(Math.max(...shorter),1))+' minutes.':''} The healthy comparison is shown separately.</p>`:''
+   $('durationChart').innerHTML=`${summary}<div class="plotGrid">${durationRows.map(r=>{
     const series=[r.observed,...durationModels.map(key=>r.models[key])]
     const diff=r.models.agent[k]-r.observed[0]
     return `<article><b>${durationSources[r.id][0]} · ${r.id==='NCT00869791'?'study ':''}n = ${r.n}</b>
