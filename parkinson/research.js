@@ -111,6 +111,25 @@
   ['Median peak','mg/L',1.8,413,3,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4'],
   ['Median area to 3 h','mg·min/L',131,413,2,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4']]
  const noise=search?.noise || []
+ const qc=search?.precision
+ const labSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC10254897/#molecules-28-04264-t001'
+ const qcPanel=qc?`<section id="assayPrecision">
+ <div class="tag">Laboratory controls · sensitivity analysis only</div>
+ <h2>What if measurement error varies with concentration?</h2>
+ <p><a href="${labSource}">Molteni et al., Table 1</a> measured levodopa in spiked human plasma at four concentrations. We used each column of laboratory results separately to simulate measurement noise. The drug exposure curves stayed fixed.</p>
+ <div class="control"><label for="qcGroups">Compare</label><select id="qcGroups">
+ <option value="extra">12 additional groups</option><option value="selection">2 selection groups</option></select></div>
+ <div id="qcPlot" aria-live="polite"></div>
+ <small>Lower loss means closer agreement with the development targets. The laboratory used mass spectrometry. <a href="${contin}">Contin et al.</a> used a different method with coulometric detection. These scenarios cannot establish the actual error in that study or validate either model clinically.</small>
+ <details><summary>Source measurements and calculation</summary>
+ <p>Cells show coefficients of variation (CV) in percent. Each column heading gives the nominal concentration in µg/L. The laboratory ran five replicates at each level on five nonconsecutive days. We kept Table 1a’s five columns and Table 1b’s single column separate.</p>
+ ${tab(['Source',...qc.levels.map(v=>v+' µg/L')],qc.columns.map((name,k)=>[esc(name),...qc.percent[k].map(v=>number(v,1)+'%')]))}
+ <pre class="method">v = CV (%) / 100
+σ = √ln(1 + v²)
+Measured C = C × exp(σZ − σ²/2)</pre>
+ <p>Convert simulated mg/L to µg/L by multiplying by 1,000. Interpolate CV linearly at each concentration before adding error. Outside the four levels use the nearest endpoint CV. Keep low concentrations and omit predose only from the coverage count.</p>
+ <p>The two models share standard normal draws Z at every sample. The conversion assumes independent lognormal errors with mean multiplier one. It omits systematic bias and shared laboratory effects. Both equations were already selected before this comparison.</p></details>
+ <button type="button" id="downloadPrecision">Download precision scenarios · CSV</button></section>`:''
  const noisePanel=noise.length?`<section id="fitNoise">
  <div class="tag">Development data · fixed models · paired simulations</div>
  <h2>How much does measurement noise change the fit?</h2>
@@ -600,6 +619,7 @@ Apparent half-life = −ln(2) / k</pre>
  ${sensitivity}</section>
  ${fitPanel}
  ${noisePanel}
+ ${qcPanel}
  ${durationPanel}
  ${latePanel}
  ${fedPanel}
@@ -833,6 +853,33 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(fit.length){
   const terms=row=>row.map((v,k)=>Math.abs(v/fitTargets[k][2]-1))
   const total=row=>terms(row).reduce((a,b)=>a+b,0)
+  if(qc){
+   const drawPrecision=()=>{
+    const extra=$('qcGroups').value==='extra'
+    const subset=rows=>extra?rows.slice(2):rows.slice(0,2)
+    const rows=subset(qc.groups)
+    const n=rows.length
+    const compare=(name,pairs)=>{
+     const loss=pairs.map(([,a,b])=>[total(a),total(b)])
+     const avg=k=>loss.reduce((s,r)=>s+r[k],0)/n
+     return [name,avg(0),avg(1),loss.filter(([a,b])=>a<b).length,loss.filter(([a,b])=>a===b).length]
+    }
+    const results=qc.columns.map((name,k)=>compare(esc(name),rows.map(([s,a,b])=>[s,a.stats[k],b.stats[k]])))
+    const wins=results.filter(([,a,b])=>a<b).length
+    const ties=results.filter(([,a,b])=>a===b).length
+    const outside=k=>number(100*rows.reduce((s,r)=>s+r[k].below+r[k].above,0)/rows.reduce((s,r)=>s+r[k].draws,0),1)+'%'
+    const base=compare('Original σ = 0.10',subset(fit))
+    $('qcPlot').innerHTML=`<p>Across the six laboratory scenarios, the agent had lower mean loss in <b>${wins}</b>, higher in <b>${results.length-wins-ties}</b> and tied in <b>${ties}</b>.</p>`+
+     tab(['Scenario','Mean agent loss','Mean M19 loss','Agent lower','Tied'],[base,...results].map(([label,a,b,w,t])=>[label,number(a,5),number(b,5),w+' of '+n,t]))+
+     `<p>Postdose samples outside the measured concentration range of 15–1,800 µg/L made up ${outside(1)} of the agent’s samples and ${outside(2)} of M19’s. We used the nearest measured CV for those samples.</p>`
+   }
+   $('qcGroups').onchange=drawPrecision
+   drawPrecision()
+   $('downloadPrecision').onclick=()=>save('laboratory-precision',[
+    ['source','table_column',...qc.levels.map(v=>'CV_pct_at_'+v+'_ug_L'),'purpose','seed','profiles','model','postdose_samples','below_15','above_1800','peak_by_45_min_pct','median_peak_mg_L','median_area_mg_min_L','loss'],
+    ...qc.groups.flatMap(([seed,a,b],i)=>[a,b].flatMap((r,m)=>r.stats.map((stat,k)=>
+     [labSource,qc.columns[k],...qc.percent[k],i<2?'selection':'sensitivity',seed,2048,m?'M19':'Agent',r.draws,r.below,r.above,...stat,total(stat)])))])
+  }
   if(noise.length){
    const drawNoise=()=>{
     const extra=$('noiseGroups').value==='extra'
