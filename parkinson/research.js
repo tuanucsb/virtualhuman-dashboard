@@ -110,6 +110,23 @@
   ['Peak by 45 min','%',74.4,500,2,contin],
   ['Median peak','mg/L',1.8,413,3,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4'],
   ['Median area to 3 h','mg·min/L',131,413,2,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4']]
+ const noise=search?.noise || []
+ const noisePanel=noise.length?`<section id="fitNoise">
+ <div class="tag">Development data · fixed models · paired simulations</div>
+ <h2>How much does measurement noise change the fit?</h2>
+ <p>A sample that reads unusually high can become the recorded peak. Here the same concentration curves are measured four ways. Only the size of the simulated measurement error changes.</p>
+ <div class="control"><label for="noiseGroups">Compare</label><select id="noiseGroups">
+ <option value="extra">12 additional groups</option><option value="selection">2 selection groups</option></select></div>
+ <div id="noisePlot" aria-live="polite"></div>
+ <small>Each group has 2,048 simulated profiles. Lower loss means closer agreement with the same three development targets. The original fit used a log SD of 0.10. The other settings are sensitivity checks.</small>
+ <details><summary>Equation and assumptions</summary>
+ <pre class="method">Measured C = C × exp(σZ − σ²/2)
+Loss = |early % / 74.4 − 1|
+     + |median peak / 1.80 − 1|
+     + |median area / 131 − 1|</pre>
+ <p>For each profile and blood draw, Z is a standard normal draw shared by both models and all four settings. The correction −σ²/2 keeps the expected multiplier at one. A log SD (σ) of zero removes measurement noise. The values are model assumptions. They were not estimated from this study.</p>
+ <p>Recompute peak timing, peak concentration and three-hour area within each group before averaging the group losses. Every row uses the same frozen equations. The groups reuse <a href="${contin}">Contin et al.</a> and <a href="${fitTargets[1][5]}">Supplementary Table 4</a>. They supply no new clinical validation.</p></details>
+ <button type="button" id="downloadNoise">Download both models and all settings · CSV</button></section>`:''
  const fitPanel=fit.length?`<section id="targetFit"><div class="tag">Development · 2 selection groups and ${fit.length-2} additional simulations</div>
  <h2>Which measurements drove the fit?</h2>
  <p>The agents adjusted how quickly levodopa reaches the blood. Each simulation used the same three published targets. The bars show how much each target contributed to the selected model’s error.</p>
@@ -582,6 +599,7 @@ Apparent half-life = −ln(2) / k</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${fitPanel}
+ ${noisePanel}
  ${durationPanel}
  ${latePanel}
  ${fedPanel}
@@ -815,6 +833,28 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(fit.length){
   const terms=row=>row.map((v,k)=>Math.abs(v/fitTargets[k][2]-1))
   const total=row=>terms(row).reduce((a,b)=>a+b,0)
+  if(noise.length){
+   const drawNoise=()=>{
+    const extra=$('noiseGroups').value==='extra'
+    const meanOf=(rows,value)=>rows.reduce((s,r)=>s+value(r),0)/rows.length
+    const summaries=noise.map(([sd,pairs])=>{
+     const rows=extra?pairs.slice(2):pairs.slice(0,2)
+     const lower=rows.filter(([,a,m])=>total(a)<total(m)).length
+     const tied=rows.filter(([,a,m])=>total(a)===total(m)).length
+     return [number(sd),number(meanOf(rows,r=>total(r[1])),5),number(meanOf(rows,r=>total(r[2])),5),
+      lower+' of '+rows.length,tied,number(meanOf(rows,r=>r[1][1]),3)]
+    })
+    const clean=summaries[0],base=summaries[2]
+    $('noisePlot').innerHTML=`<p>The agent had lower loss than M19 in <b>${clean[3]}</b> groups without noise and <b>${base[3]}</b> at the original setting. Its average median peak changed from <b>${clean[5]}</b> to <b>${base[5]} mg/L</b>.</p>`+
+     tab(['Log SD','Mean agent loss','Mean M19 loss','Agent lower','Tied','Agent peak · mg/L'],summaries)
+   }
+   $('noiseGroups').onchange=drawNoise
+   drawNoise()
+   $('downloadNoise').onclick=()=>save('development-measurement-noise',[
+    ['log_sd','purpose','seed','profiles','model','peak_by_45_min_pct','median_peak_mg_L','median_area_mg_min_L','loss'],
+    ...noise.flatMap(([sd,rows])=>rows.flatMap(([seed,a,m],i)=>[a,m].map((r,k)=>
+     [sd,i<2?'selection':'sensitivity',seed,2048,k?'M19':'Agent',...r,total(r)])))])
+  }
   const drawFit=()=>{
    const [,a,m]=fit[Number($('fitSeed').value)]
    const loss=total(a)
