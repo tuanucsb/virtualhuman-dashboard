@@ -30,7 +30,7 @@
  #research .halfBar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;margin:13px 0;font-size:14px;font-variant-numeric:tabular-nums}
  #research .halfBar div{grid-column:1/-1;height:9px;border-radius:3px;background:#dee9e9;overflow:hidden}
  #research .halfBar i{height:100%;display:block}
- #research #durationMethod{min-width:0;max-width:100%}
+ #research #durationMethod,#research #lateRule{min-width:0;max-width:100%}
  #fedPlot article{min-width:0}#fedPlot table{white-space:normal}#fedPlot td,#fedPlot th{padding:7px 3px}
  #research .labMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:18px 0}
  #research .labMetrics article{margin:0;padding:14px;border-top:3px solid #08796e}
@@ -360,6 +360,39 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  <p><a href="${chaseSource}">Chase et al., Table 1, levodopa columns 2 and 3</a>. Both periods used one scored immediate-release 25/100 mg carbidopa/levodopa tablet after an overnight fast. In the fed period participants took the tablet 30 ± 1 minutes after starting an 800–1,000 kcal meal. This interval describes the protocol. It does not measure gastric delay.</p>
  <p>The generic tablet above belongs to a different period. The simulation has no formulation effect. Its zero-delay curve and sampling times are the same as in the generic comparison. A shift preserves the continuous peak and total area. Fixed draws can miss the peak, so sampled heights can change. The study contributed no fitting targets and counts once.</p></details>
  <p><button type="button" id="downloadMeal">Download observations and all wait scenarios · CSV</button></p></section>`:''
+ const late=alt?.decline || []
+ const lateModels=['agent','M19','original','reduced','clean']
+ const lateNames=['Agent','M19','Original','Agent · 5% lower clearance','Agent · no assay noise']
+ const lateSource=i=>i?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/#jcph514-tbl-0001':src('NCT03007888')
+ const lateGroup=['Parkinson’s · B16-01','Healthy volunteers · Hsu']
+ const lateScenarios=[
+  ['half','late','Apparent half-life','hours','5–8 h'],
+  ['later','late','Apparent half-life','hours','6–8 h'],
+  ['ratio','ratio','Peak divided by hour 6','ratio','Positive hour 6'],
+  ['restricted','ratio','Peak divided by hour 6','ratio','Hour 6 ≥ 10 ng/mL'],
+  ['tenth','tenth','Time below 10% of peak','hours','Last downcrossing'],
+  ['first','tenth','Time below 10% of peak','hours','First downcrossing']]
+ const lateStats=(row,k)=>row.observed[k==='late'?'half':k]
+ const latePanel=late.length?`<section id="lateDecline">
+ <div class="tag">Plasma levodopa · 2 existing cohorts · retrospective</div>
+ <h2>How fast does levodopa fall after the peak?</h2>
+ <p>The healthy crossover reported a mean peak-to-six-hour ratio of <b>${number(late[1].observed.ratio[0],1)}</b>. The agent’s simulation gave <b>${number(late[1].models.agent.ratio[0],1)}</b>. A larger ratio means less drug remains relative to the peak.</p>
+ <div class="control"><label for="lateRule">Calculation</label><select id="lateRule">
+ <option value="0">5–8 h slope · all positive values · last crossing</option>
+ <option value="1">6–8 h slope · all positive values · last crossing</option>
+ <option value="2">5–8 h slope · hour 6 ≥ 10 ng/mL for ratio only</option>
+ <option value="3">5–8 h slope · all positive values · first crossing</option></select></div>
+ <div id="latePlot" aria-live="polite"></div>
+ <small>Mean ± SD. The two populations stay separate. Published values do not change when switching the calculation. The simulation reuses Parkinson’s profiles for the healthy study. These checks do not affect selection.</small>
+ <details><summary>What the studies measured and how to read the comparisons</summary>
+ <p><a href="${lateSource(0)}">NCT03007888 · outcome 3</a> reports levodopa half-life for Sinemet on day 1. The registry lists 27 completers for this arm. The number with an estimable slope is uncertain. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6791502/">The crossover report</a> describes a fasting morning regimen for advanced Parkinson’s disease with motor fluctuations. Doses varied and rescue was possible.</p>
+ <p><a href="${lateSource(1)}">Hsu et al. · Table 1</a> describes 22 healthy completers taking a fasting immediate-release 25/100 mg tablet. All three measures use the levodopa rows. Each simulated peak is the highest sampled value on that study’s clock. Divide each peak by the same profile’s concentration at six hours before averaging. The assay calibration range began at 10 ng/mL. Excluding lower denominators is a sensitivity check. The paper’s exact handling is uncertain.</p>
+ <p>Interpolate linearly between samples to find when concentration falls below one tenth of the peak. A rebound can separate the first crossing from the last. Exclude unresolved crossings at 12 hours. The publication does not fully specify its crossing rule.</p>
+ <pre class="method">k = slope of ln(plasma concentration) against hours
+Apparent half-life = −ln(2) / k</pre>
+ <p>Fit each profile separately. Require a peak before the window, positive concentrations and a negative slope. No assay cutoff is imposed for this slope. Fixed windows approximate the decline. Neither study provides the individual fit windows. A slow late slope can coexist with a steep fall earlier.</p>
+ <p>Lowering total clearance by 5% holds transit and assay draws fixed. This matches halving an assumed 10% renal share. The study did not identify that share. A uniform increase in dose or relative availability would cancel in the ratio, crossing fraction and log slope unless a concentration cutoff changes eligibility.</p></details>
+ <button type="button" id="downloadLate">Download late exposure checks · CSV</button></section>`:''
  const durationRows=[...(alt?.duration || [])]
  if(alt?.duration_ipx066) durationRows.splice(1,0,alt.duration_ipx066)
  const b14Timing=alt?.b14_timing
@@ -550,6 +583,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${sensitivity}</section>
  ${fitPanel}
  ${durationPanel}
+ ${latePanel}
  ${fedPanel}
  ${delayComparison()}
  ${frequencyPanel}
@@ -751,6 +785,33 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(groups.length) $('downloadDoseGroups').onclick=()=>save('development-dose-groups',[
   ['source','dose_mg','endpoint','observed_n',...['reported','agent','M19','original'].flatMap(k=>['q25','median','q75'].map(v=>k+'_'+v)),'agent_group_median_p025','agent_group_median_p975','profiles','replicates'],
   ...groups.map(([dose,key,n,o,a,m,r,band])=>[table4,dose,groupLabel[key],n,...o,...a,...m,...r,...band,4096,5000])])
+ if(late.length){
+  const drawLate=()=>{
+   const choice=Number($('lateRule').value)
+   const rows=[[0,choice===1?1:0],[1,choice===1?1:0],[1,choice===2?3:2],[1,choice===3?5:4]]
+   $('latePlot').innerHTML='<div class="plotGrid">'+rows.map(([i,j])=>{
+    const r=late[i],[k,ref,label,unit,method]=lateScenarios[j]
+    const source=lateStats(r,ref),all=[source,...lateModels.map(name=>r.models[name][k])]
+    const max=Math.max(...all.map(m=>m[0])),prec=ref==='ratio'?1:2
+    return `<article><div class="tag">${lateGroup[i]} · arm n = ${r.observed.n}</div>
+     <h3>${label}${unit==='hours'?' (h)':''}</h3><small>${method}</small>
+     ${all.map(([v,sd,n],index)=>`<div class="halfBar"><span>${index?lateNames[index-1]:'Reported'}</span>
+     <strong>${number(v,prec)} ± ${number(sd,prec)}</strong>
+     <div aria-hidden="true"><i style="width:${100*v/max}%;background:${index?'#00776d':'#ab5019'}"></i></div></div>
+     ${index&&n<4096?`<small>${n} of 4,096 profiles included</small>`:''}`).join('')}
+     <small>Bar scale · 0–${number(max,prec)} ${unit==='hours'?'hours':'times'}</small></article>`
+   }).join('')+'</div>'
+  }
+  $('lateRule').onchange=drawLate
+  drawLate()
+  $('downloadLate').onclick=()=>save('late-levodopa',[
+   ['source','locator','study','population','reported_arm_n','measure','unit','reported_mean','reported_sd','simulation_rule','model','included','profiles','simulated_mean','simulated_sd','postdose_minutes'],
+   ...late.flatMap((r,i)=>lateScenarios.slice(0,i?6:2).flatMap(([k,ref,label,unit,method])=>
+    lateModels.map((name,j)=>{
+     const [v,sd,n]=r.models[name][k]
+     return [lateSource(i),r.observed.locator,r.id,lateGroup[i],r.observed.n,label,unit,...lateStats(r,ref),method,lateNames[j],n,4096,v,sd,r.minutes.join(' ')]
+    })))])
+ }
  if(fit.length){
   const terms=row=>row.map((v,k)=>Math.abs(v/fitTargets[k][2]-1))
   const total=row=>terms(row).reduce((a,b)=>a+b,0)
