@@ -54,6 +54,8 @@
  #research .seedStrip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:580px;margin:14px 0 8px}
  #research .seedStrip span{color:white;text-align:center;border-radius:4px;padding:5px 0;font-weight:bold}
  #research .control{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
+ #research .fitBar{width:100%;height:8px;background:#e2eceb;border-radius:5px;overflow:hidden;margin-top:4px}
+ #research .fitBar i{background:#006e68;height:100%;display:block}
  #research .jump{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:20px 0}
  #research .jump label{font-weight:650}
  #researchJump{flex:1 1 14rem;min-width:0;max-width:100%;font:inherit;border:1px solid #759693;border-radius:6px;padding:10px;color:#123c3c;background:white}
@@ -103,6 +105,26 @@
    number(checks.reduce((sum,row)=>sum+row[k],0)/checks.length,5)]
  const wins=checks.filter(r=>r[1]<r[3]).length
  const ties=checks.filter(r=>r[1]===r[3]).length
+ const fit=search?.fit || []
+ const fitTargets=[
+  ['Peak by 45 min','%',74.4,500,2,contin],
+  ['Median peak','mg/L',1.8,413,3,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4'],
+  ['Median area to 3 h','mg·min/L',131,413,2,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4']]
+ const fitPanel=fit.length?`<section id="targetFit"><div class="tag">Development · 2 selection groups and ${fit.length-2} additional simulations</div>
+ <h2>Which measurements drove the fit?</h2>
+ <p>The agents adjusted how quickly levodopa reaches the blood. Each simulation used the same three published targets. The bars show how much each target contributed to the selected model’s error.</p>
+ <div class="control"><label for="fitSeed">Simulated group</label><select id="fitSeed">${fit.map(([seed],i)=>`<option value="${i}">${i<2?'Selection '+(i+1):'Additional '+(i-1)} · ${seed}</option>`).join('')}</select></div>
+ <div id="fitPlot" aria-live="polite"></div>
+ <p>Across the ${fit.length-2} additional simulations, the agent was closer to the target than M19 for</p>
+ <ul>${fitTargets.map(([label,,target],k)=>{
+   const errors=fit.slice(2).map(([,a,m])=>Math.abs(a[k]-target)-Math.abs(m[k]-target))
+   return `<li>${label} · <b>${errors.filter(x=>x<0).length} of ${errors.length}</b> (${errors.filter(x=>x===0).length} tied)</li>`
+ }).join('')}</ul>
+ <details><summary>Measurements, sampling and interpretation</summary>
+ <p><a href="${contin}">Contin et al.</a> measured 500 people with parkinsonism taking their usual first morning dose after an overnight fast. The early fraction covers that whole series. <a href="${fitTargets[1][5]}">Supplementary Table 4</a> gives peak and area for the 413 people who received 100 mg. These groups overlap.</p>
+ <p>Simulations use 2,048 profiles per group. Each profile receives a single 100 mg pulse with samples at 0, 15, 30, 45, 60, 75, 90, 120, 150 and 180 minutes. The first maximum sets the peak time. Area uses linear trapezoids. The simulation omits breakfast and does not match both study inhibitors.</p>
+ <p>Divide each simulated summary by its target, subtract one and take the absolute value. Add the three terms to obtain the loss. Each bar uses that term divided by the total. A smaller loss on these data does not establish accuracy in other trials.</p></details>
+ <button type="button" id="downloadFit">Download all fit components · CSV</button></section>`:''
  const searchPanel=search?`<section id="developmentSearch"><div class="tag">Agent selection · development evidence only</div>
  <h2>Does the fit hold up in other simulated groups?</h2>
  <p>The agents tested ${search.new} proposals distinct from those in the previous ${search.prior_runs} runs and retested the strongest recent equation. ${search.retained?'They kept the recent equation.':'They selected a new equation with a lower worst-case loss on the two development panels.'}</p>
@@ -526,6 +548,7 @@ Relative error = 100 × (simulated / reported − 1)</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${fitPanel}
  ${durationPanel}
  ${fedPanel}
  ${delayComparison()}
@@ -728,6 +751,25 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(groups.length) $('downloadDoseGroups').onclick=()=>save('development-dose-groups',[
   ['source','dose_mg','endpoint','observed_n',...['reported','agent','M19','original'].flatMap(k=>['q25','median','q75'].map(v=>k+'_'+v)),'agent_group_median_p025','agent_group_median_p975','profiles','replicates'],
   ...groups.map(([dose,key,n,o,a,m,r,band])=>[table4,dose,groupLabel[key],n,...o,...a,...m,...r,...band,4096,5000])])
+ if(fit.length){
+  const terms=row=>row.map((v,k)=>Math.abs(v/fitTargets[k][2]-1))
+  const total=row=>terms(row).reduce((a,b)=>a+b,0)
+  const drawFit=()=>{
+   const [,a,m]=fit[Number($('fitSeed').value)]
+   const loss=total(a)
+   $('fitPlot').innerHTML=tab(['Measure','Target','Agent','M19','Share of agent loss'],fitTargets.map(([label,unit,target,n,d],k)=>{
+    const pct=loss?100*terms(a)[k]/loss:0
+    return [label+' · '+unit,number(target,d),number(a[k],d),number(m[k],d),
+     `<b>${loss?number(pct,1)+'%':'—'}</b><div class="fitBar"><i style="width:${pct}%"></i></div>`]
+   }))+`<p><b>Total loss</b> · Agent ${number(loss,5)} · M19 ${number(total(m),5)}</p>`
+  }
+  $('fitSeed').onchange=drawFit
+  drawFit()
+  $('downloadFit').onclick=()=>save('development-fit-components',[
+   ['purpose','seed','profiles','model','measure','unit','study_n','target','simulation','absolute_relative_error','loss','source'],
+   ...fit.flatMap(([seed,a,m],i)=>[a,m].flatMap((row,j)=>fitTargets.map(([label,unit,target,n,d,url],k)=>
+    [i<2?'selection':'sensitivity',seed,2048,j?'M19':'Agent',label,unit,n,target,row[k],terms(row)[k],total(row),url])))])
+ }
  if(search) $('downloadSearch').onclick=()=>save('development-losses',[
   ['purpose','seed','selected_loss','recent_best_loss','M19_loss','profiles'],
   ...search.panels.map((row,i)=>[i<2?'selection':'sensitivity',...row,2048])])

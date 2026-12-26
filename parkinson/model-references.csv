@@ -14,7 +14,9 @@ P4,Antibody binding comparison,Reported and measured fibrillar affinity,https://
 MB,Historical PD pooled model,Table 2,https://doi.org/10.1002/mds.29514
 REL,Evers et al.,"Evers et al., Table 2, n=423. MDS-UPDRS I, II and III OFF. Variances in points squared.",https://doi.org/10.1002/mds.27790
 PACE,PPMI progression subtypes,"PPMI, Tables 1 and 2. Adjusted rates in points per year and 95% limits. Columns Part II and Part III.",https://www.nature.com/articles/s41746-024-01175-9
-GEN,Genotype strata,Annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
+TISSUE,Morella et al.,"Supplementary workbook MOESM3, Cohort sheet, E, W, AQ and AH",https://www.nature.com/articles/s41531-026-01488-4
+LINK,Simuni et al. PPMI,Table 4 · contralateral putamen change and total score,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
+GEN,Genotype strata,Table 3 · annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
 SEN,Senek et al.,Table 2 · levodopa transit parameters,https://pmc.ncbi.nlm.nih.gov/articles/PMC6132549/
 MAO,MAO isoforms,Animal mechanism only,https://pubmed.ncbi.nlm.nih.gov/34244591/
 JP,Hattori et al.,26-week 1 mg monotherapy contrast,https://pubmed.ncbi.nlm.nih.gov/30205936/

@@ -1,12 +1,21 @@
 component,ref,quantity,value,unit,use,locator,url
+population,TISSUE,Rank correlation · 21 classified pairs,-0.446753,unitless,Derived from supplement,"Supplementary workbook MOESM3, Cohort sheet, E, W, AQ and AH",https://www.nature.com/articles/s41531-026-01488-4
+population,TISSUE,Lower bootstrap limit · 21 classified pairs,-0.733737,unitless,Derived from supplement,"Supplementary workbook MOESM3, Cohort sheet, E, W, AQ and AH",https://www.nature.com/articles/s41531-026-01488-4
+population,TISSUE,Upper bootstrap limit · 21 classified pairs,-0.001966,unitless,Derived from supplement,"Supplementary workbook MOESM3, Cohort sheet, E, W, AQ and AH",https://www.nature.com/articles/s41531-026-01488-4
+population,TISSUE,GCase log SD · 21 classified pairs,0.251281,unitless,Derived from supplement,"Supplementary workbook MOESM3, Cohort sheet, E, W, AQ and AH",https://www.nature.com/articles/s41531-026-01488-4
+population,TISSUE,Insoluble phosphorylated α-synuclein log SD · 21 classified pairs,1.064658,unitless,Derived from supplement,"Supplementary workbook MOESM3, Cohort sheet, E, W, AQ and AH",https://www.nature.com/articles/s41531-026-01488-4
+severity,LINK,Year 1 · DAT vs total change,0.0256,Spearman ρ,Temporal check,Table 4 · contralateral putamen change and total score,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
+severity,LINK,Year 2 · DAT vs total change,-0.0708,Spearman ρ,Earlier coupling fit,Table 4 · contralateral putamen change and total score,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
+severity,LINK,Year 4 · DAT vs total change,-0.0739,Spearman ρ,Temporal check,Table 4 · contralateral putamen change and total score,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
+severity,LINK,Year 2 · correlation p-value,0.2543,p-value,Context only,Table 4 · contralateral putamen change and total score,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
 population,GBA,noncarrier · n=329,12.32,µmol/L/h,proxy,Table 1 PD columns,https://pmc.ncbi.nlm.nih.gov/articles/PMC7545591/
 population,GBA,E326K · n=20,9.53,µmol/L/h,proxy,Table 1 PD columns,https://pmc.ncbi.nlm.nih.gov/articles/PMC7545591/
 population,GBA,T369M · n=10,11.02,µmol/L/h,proxy,Table 1 PD columns,https://pmc.ncbi.nlm.nih.gov/articles/PMC7545591/
 population,GBA,N370S · n=7,7.55,µmol/L/h,proxy,Table 1 PD columns,https://pmc.ncbi.nlm.nih.gov/articles/PMC7545591/
 population,GBA,G2019S · n=6,12.19,µmol/L/h,proxy,Table 1 PD columns,https://pmc.ncbi.nlm.nih.gov/articles/PMC7545591/
-population,GEN,idiopathic · n=889,1.15,points/year,transferred,Annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
-population,GEN,GBA1 · n=128,1.64,points/year,transferred,Annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
-population,GEN,LRRK2_G2019S · n=155,0.87,points/year,transferred,Annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
+population,GEN,idiopathic · n=889,1.15,points/year,transferred,Table 3 · annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
+population,GEN,GBA1 · n=128,1.64,points/year,transferred,Table 3 · annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
+population,GEN,LRRK2_G2019S · n=155,0.87,points/year,transferred,Table 3 · annual motor slopes,https://pmc.ncbi.nlm.nih.gov/articles/PMC8060834/
 population,PACE,Inching · II · n=145,0.42,points/year,derived pace,"PPMI, Tables 1 and 2. Adjusted rates in points per year and 95% limits. Columns Part II and Part III.",https://www.nature.com/articles/s41746-024-01175-9
 population,PACE,Inching · III · n=145,1.03,points/year,derived pace,"PPMI, Tables 1 and 2. Adjusted rates in points per year and 95% limits. Columns Part II and Part III.",https://www.nature.com/articles/s41746-024-01175-9
 population,PACE,Moderate · II · n=207,1.02,points/year,derived pace,"PPMI, Tables 1 and 2. Adjusted rates in points per year and 95% limits. Columns Part II and Part III.",https://www.nature.com/articles/s41746-024-01175-9
@@ -44,7 +53,7 @@ injury,DAT,All available · Contralateral putamen · month 0 · n=419,0.69,bindi
 injury,DAT,All available · Contralateral putamen · month 12 · n=369,0.60,binding ratio,DAT fit,Simuni et al. Table 3 · cross-sectional mean,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
 injury,DAT,All available · Contralateral putamen · month 24 · n=345,0.57,binding ratio,DAT fit,Simuni et al. Table 3 · cross-sectional mean,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
 injury,DAT,All available · Contralateral putamen · month 48 · n=235,0.49,binding ratio,DAT fit,Simuni et al. Table 3 · cross-sectional mean,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
-injury,DAT,All available · Contralateral putamen · month 60 · n=3,0.30,binding ratio,DAT fit,Simuni et al. Table 3 · cross-sectional mean,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
+injury,DAT,All available · Contralateral putamen · month 60 · n=3,0.30,binding ratio,Excluded from DAT fit,Simuni et al. Table 3 · cross-sectional mean,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
 severity,DAT,Untreated 12-month paired change · n=162,10.73,points,anchor,Results · paired change,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
 severity,DAT,Mixed OFF year 1 · paired n=334,7.45,points,trajectory,Annual paired change,https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
 rescue,DAT,Treated year 1,241,people,hazard proxy,"Supplement Tables 1s, 4s, 6s and 8s. Year 1 through 5. LED in mg/day among people with dose data.",https://pmc.ncbi.nlm.nih.gov/articles/PMC6001458/
