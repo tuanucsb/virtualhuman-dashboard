@@ -538,7 +538,17 @@ Apparent half-life = −ln(2) / k</pre>
    <details><summary>How the two simulations keep the average identical</summary>
    <p>We used ${delay.profiles.toLocaleString('en-US')} profiles and nine equally weighted delays from 0 to 120 minutes. In the first simulation each dose contributes one ninth at each delay. In the second, each profile receives the full dose at one delay at a time. We average all nine alternatives equally. The alternatives reuse the same profiles, morning exposure and measurement noise.</p>
    <p>Averaging concentrations before finding the maximum can smooth out individual peaks. The comparison uses the first postdose maximum through 240 minutes. Simulation SD uses the full weighted distribution. The trial values come from Safirstein et al., Table II and Figure 5. This exploratory comparison uses no new participants and has no effect on model selection.</p></details>
-   <p><button type="button" id="downloadDelay">Download peak summaries and mean curves · CSV</button></p></section>`
+   <p><button type="button" id="downloadDelay">Download peak summaries and mean curves · CSV</button></p>
+   ${delay.dispersion?`<h4>How much do concentrations vary at each draw?</h4>
+   <p>At 30 minutes the study reported a standard deviation of <b>${number(fedRows[4][2],4)} mg/L</b>. The simulation gave ${number(delay.dispersion[4][0],4)} with a split dose and ${number(delay.dispersion[4][1],4)} with one wait. Both simulations underestimated the predose variation. The morning dose and its timing could affect the comparison.</p>
+   <div class="control"><label for="delayDraw">Time after the oral dose</label>
+   <select id="delayDraw">${delay.minutes.slice(0,6).map((t,j)=>'<option value="'+j+'"'+(t===30?' selected':'')+'>'+(t?t+' minutes':'Predose')+'</option>').join('')}</select></div>
+   <div id="delayStats" aria-live="polite"></div>
+   <details><summary>Where the variation comes from</summary>
+   <p>For a given profile, average the nine concentrations to simulate a split dose. The variance with one wait equals the variance across these profile averages plus the average variance across the nine waits within each profile. We keep measurement noise fixed across waits. This decomposition describes the simulation only.</p>
+   <p>The geometric mean is exp(average log concentration). Averaging each profile’s concentrations before taking logs can raise this mean. We retain residual drug and every profile. A zero would prevent reporting a log mean.</p>
+   <p><a href="${fedSource}">Safirstein et al., Table II, p. 1042</a> gives descriptive geometric means and arithmetic SDs in the primary oral group. We divide ng/mL by 1,000. Predose SD comes from Pharmacokinetics Findings. The oral column lists 19 participants, with uncertain counts by draw. Dashes indicate unavailable observations. No model parameters were fitted here.</p></details>
+   <p><button type="button" id="downloadDispersion">Download variation at all 11 draws · CSV</button></p>`:''}</section>`
  }
  const fedPanel=fedRows.length?`<section id="fedStudy">
  <div class="tag">Parkinson’s disease · oral comparator · ${linkTo('https://clinicaltrials.gov/study/NCT03887884','NCT03887884')}</div>
@@ -863,6 +873,21 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   }
   $('fedScenario').onchange=fedPlot
   fedPlot()
+  if(delay?.dispersion){
+   const draw=()=> {
+    const j=Number($('delayDraw').value)
+    const [a,b,c,g,h]=delay.dispersion[j]
+    const values=[[fedRows[j][2],delay.reported_gm[j]],[a,g],[b,h]]
+    $('delayStats').innerHTML=tab(['Series','SD · mg/L','Geometric mean · mg/L'],delayCases.map(([name],k)=>[name,...values[k].map(x=>x==null?'—':number(x,4))]))+
+     '<p>'+(j===0?'Both scenarios start with the same simulated morning exposure.':
+      'Variation across the nine possible waits accounts for <b>'+number(100*c/(b*b),1)+'%</b> of simulated variance with one wait at '+delay.minutes[j]+' minutes.')+'</p>'
+   }
+   $('delayDraw').onchange=draw
+   draw()
+   $('downloadDispersion').onclick=()=>save('fed-oral-variation',[
+    ['trial','source','locator','oral_column_n','endpoint_n','minute','reported_sd_mg_L','reported_geometric_mean_mg_L','profiles','split_sd_mg_L','one_wait_sd_mg_L','variance_across_waits_mg2_L2','split_geometric_mean_mg_L','one_wait_geometric_mean_mg_L'],
+    ...delay.minutes.map((t,j)=>['NCT03887884',fedSource,j===0?'Pharmacokinetics Findings':j<6?'Table II p1042':'Simulation only',19,'',t,j<6?fedRows[j][2]:'',delay.reported_gm[j]??'',delay.profiles,...delay.dispersion[j]])])
+  }
   if(delay) $('downloadDelay').onclick=()=>save('fed-oral-delays',[
    ['trial','series','source','locator','oral_column_n','endpoint_n','profiles','peak_mean_mg_L','peak_sd_mg_L','time_q1_min','time_median_min','time_q3_min',...delay.minutes.map(t=>'mean_mg_L_at_'+t+'min')],
    ...delayCases.map(([label,...stats],i)=>['NCT03887884',label,i?'Simulation':fedSource,
