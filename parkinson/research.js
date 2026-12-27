@@ -111,6 +111,27 @@
   ['Median peak','mg/L',1.8,413,3,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4'],
   ['Median area to 3 h','mg·min/L',131,413,2,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4']]
  const noise=search?.noise || []
+ const sx=alt?.sex_effect
+ const sxLink='https://pmc.ncbi.nlm.nih.gov/articles/PMC9837688/#jpd-12-jpd223374-t002'
+ const sxTerms=['Intercept','Age (years)','Weight (kg)','Female vs male','OFF motor score','100 vs 50 mg','150 vs 50 mg','200 vs 50 mg','Benserazide vs carbidopa']
+ const sxUnits=['mg/L','mg·min/L']
+ const sxLabel=['Peak concentration','Area to 3 hours']
+ const sxPanel=sx?`<section id="sexAssociation">
+ <div class="tag">Parameter origin · development evidence</div>
+ <h2>Where did the 27% exposure difference come from?</h2>
+ <p><a href="${sxLink}">Contin et al., Table 2</a> estimated an additional 34 mg·min/L of three-hour levodopa exposure for women compared with men at matched covariates. The authors’ example gives 34 ÷ 125.78 ≈ <b>27%</b>. The model applies that percentage at every dose.</p>
+ <p>Explore the published regression at age 66, weight 73 kg and an OFF motor score of 27. The study included 500 people with parkinsonism. This example uses adjusted estimates from rounded coefficients. It gives no individual dosing guidance.</p>
+ <div class="control"><label for="sxDose">Study dose</label><select id="sxDose"><option>50</option><option selected>100</option><option>150</option><option>200</option></select> mg
+ <label for="sxDrug">Study inhibitor</label><select id="sxDrug"><option>Carbidopa</option><option selected>Benserazide</option></select></div>
+ <div id="sxPlot" aria-live="polite"></div>
+ <small>The study estimates a fixed difference in each outcome. The agent and M19 multiply each matched curve by 1.27, so the peak and area each rise by 27% and peak timing stays the same. Both omit an inhibitor-specific effect. Only the regression changes when switching inhibitor.</small>
+ <details><summary>Reconstruct the published fit and inspect the simulation</summary>
+ <p>The authors fitted separate least-squares models to the observed peak and the area calculated by linear trapezoids. Add the intercept, age × 66, weight × 73, OFF score coefficient × 27 and the selected dose and inhibitor terms. Add the female coefficient for the second estimate. The reference categories are male, 50 mg and carbidopa.</p>
+ ${tab(['Term','Peak estimate','Peak SE','Area estimate','Area SE'],sx.coefs.map((r,i)=>[sxTerms[i],...r.slice(1)]))}
+ <p>SE means coefficient standard error. The paper does not give the full covariance matrix needed for uncertainty on these combinations. The exact regression sample size is unclear because some scores were missing.</p>
+ <p>After fasting and a 12-hour washout, participants took their usual morning standard-release levodopa with inhibitor in a 4 to 1 ratio. Samples were collected at ${sx.minutes.join(', ')} minutes. The simulation pairs 4,096 synthetic profiles, sharing all draws except for the sex indicator. It omits the study breakfast at 75–90 minutes. This check reuses the development study and cannot independently validate the 27% assumption.</p></details>
+ <button type="button" id="downloadSx">Download matched comparisons · CSV</button>
+ <button type="button" id="downloadSxTerms">Download regression coefficients · CSV</button></section>`:''
  const qc=search?.precision
  const labSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC10254897/#molecules-28-04264-t001'
  const qcPanel=qc?`<section id="assayPrecision">
@@ -618,6 +639,7 @@ Apparent half-life = −ln(2) / k</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${fitPanel}
+ ${sxPanel}
  ${noisePanel}
  ${qcPanel}
  ${durationPanel}
@@ -710,6 +732,26 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ if(sx){
+  const labels=['Study regression','Agent simulation','M19 simulation']
+  const contrast=([m,f])=>[m,f,f-m,100*(f-m)/m]
+  const drawSx=()=>{
+   const dose=Number($('sxDose').value),bz=$('sxDrug').selectedIndex===1
+   const rows=sx.rows.filter(r=>r[0]===dose&&r[1]===bz)
+   const [male,,gap,pct]=contrast(rows[1][3])
+   $('sxPlot').innerHTML=`<p>With these study settings the estimated area difference is <b>${number(gap)} ÷ ${number(male)} = ${number(pct,1)}%</b>. The simulation gives <b>27.0%</b>.</p>`+
+    tab(['Measure','Source','Male','Female','Difference','Relative to male'],rows.flatMap((r,i)=>
+     r.slice(3).map((pair,j)=>[sxLabel[i]+' · '+sxUnits[i],labels[j],...contrast(pair).map((v,k)=>k===3?number(v,1)+'%':number(v,i?2:3))])))
+  }
+  $('sxDose').onchange=$('sxDrug').onchange=drawSx
+  drawSx()
+  $('downloadSx').onclick=()=>save('matched-exposure',[
+   ['source','study_dose_mg','study_inhibitor','age_years','weight_kg','off_part_III','minutes','outcome','unit','method','simulated_pairs','male','female','difference','relative_pct'],
+   ...sx.rows.flatMap(([dose,bz,i,...pairs])=>pairs.map((p,j)=>[sxLink,dose,bz?'Benserazide':'Carbidopa',66,73,27,sx.minutes.join(' '),sxLabel[i],sxUnits[i],labels[j],j?sx.profiles:'',...contrast(p)]))])
+  $('downloadSxTerms').onclick=()=>save('regression-coefficients',[
+   ['source','term','peak_estimate_mg_L','peak_SE','area_estimate_mg_min_L','area_SE'],
+   ...sx.coefs.map((r,i)=>[sxLink,sxTerms[i],...r.slice(1)])])
  }
  if(durationRows.length){
   function drawDuration(){
