@@ -550,6 +550,7 @@ Apparent half-life = −ln(2) / k</pre>
    <p><a href="${fedSource}">Safirstein et al., Table II, p. 1042</a> gives descriptive geometric means and arithmetic SDs in the primary oral group. We divide ng/mL by 1,000. Predose SD comes from Pharmacokinetics Findings. The oral column lists 19 participants, with uncertain counts by draw. Dashes indicate unavailable observations. No model parameters were fitted here.</p></details>
    <p><button type="button" id="downloadDispersion">Download variation at all 11 draws · CSV</button></p>`:''}</section>`
  }
+ const fedArea=alt?.fed_area
  const fedPanel=fedRows.length?`<section id="fedStudy">
  <div class="tag">Parkinson’s disease · oral comparator · ${linkTo('https://clinicaltrials.gov/study/NCT03887884','NCT03887884')}</div>
  <h2>What happens after a meal?</h2>
@@ -558,6 +559,14 @@ Apparent half-life = −ln(2) / k</pre>
  <select id="fedScenario">${fedName.map((name,i)=>'<option value="'+(i+4)+'">'+name+'</option>').join('')}</select></div>
  <div id="fedPlot" aria-live="polite"></div>
  <p>Only the first 45 minutes appear in the plot. Peak statistics use all ten postdose draws through four hours. A fixed wait and a distributed input both add 60 minutes on average. One shifts the entire response. The other spreads absorption over time.</p>
+ ${fedArea?`<h3>How well does the model predict four-hour exposure?</h3>
+ <p>Area under the plasma concentration curve (AUC) measures total exposure over this interval. It includes levodopa remaining from the morning dose. A later peak can shift exposure beyond the final draw.</p>
+ <div id="fedArea" aria-live="polite"></div>
+ <details><summary>How we calculated exposure for each profile</summary>
+ <p>We follow <a href="${fedSource}">Safirstein et al., pp. 1036–1037 and Table II, p. 1042</a>. We use the primary Parkinson’s group after the meal and the 25/100 mg oral carbidopa/levodopa tablet. The oral column lists 19 people. The authors flag fewer evaluable AUCs and give no exact count in the table.</p>
+ <p>For consecutive concentrations a and b in mg/L separated by Δt hours, add Δt × (a + b) / 2 if b ≥ a. For a fall, add Δt × (a − b) / ln(a / b). Sum the ten intervals from predose to 240 minutes before summarizing across profiles. We divide the reported h·ng/mL values by 1,000.</p>
+ <p>We use scheduled draws, keep the morning residual and assume continuous concentrations below the assay limit. Simulated SD describes 4,096 profiles. The CSV also shows the simulated mean using straight lines throughout. This retrospective check does not change the fit.</p></details>
+ <p><button id="downloadFedArea" type="button">Download four-hour exposure · CSV</button></p>`:''}
  ${fedCounts?`<div id="fedTiming" aria-live="polite"></div>
  <p>Distributed input gives a median of ${fedCounts.scenarios[4][1]} minutes and an interquartile width of ${fedCounts.scenarios[4][2]-fedCounts.scenarios[4][0]} minutes. The study reported a median of ${fedCounts.observed[1]} minutes and a width of ${fedCounts.observed[2]-fedCounts.observed[0]} minutes. A matching median alone can hide differences in variability.</p>
  <p><a href="${fedSource}">Safirstein et al., Figure 5 and accompanying text</a> report oral peak-time quartiles. These describe variation across participants. The study gives no counts by draw here. We use the first postdose maximum per simulated profile at scheduled times. Actual sampling times could vary, and a peak at the last draw could miss a later maximum.</p>
@@ -851,6 +860,11 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    <small><b style="color:#963d09">Solid · Reported</b> &nbsp; <b style="color:#006e68">Dashed · ${name}</b></small></article>
    <article>${tab(['Measure','Reported',name],[fedRows[0],fedRows[6],fedRows[7]].map(r=>[
     fedMeasure(r[0]),number(r[1],r[0]==='time'?1:4),number(r[k],r[0]==='time'?1:4)]))}</article></div>`
+   if(fedArea){
+    const obs=fedArea.observed, sim=fedArea.scenarios[k-4], gap=100*(sim[0]/obs[0]-1)
+    $('fedArea').innerHTML=`<p><b>${name}</b> gives a mean four-hour exposure ${number(Math.abs(gap),1)}% ${gap>=0?'above':'below'} the reported mean. All values are in mg·h/L.</p>
+     ${tab(['Statistic','Reported',name],['Mean','Standard deviation','Geometric mean'].map((v,i)=>[v,number(obs[i],4),number(sim[i],4)]))}`
+   }
    if(fedCounts){
     const [lo,mid,hi,...bins]=fedCounts.scenarios[k-4], [q1,q2,q3]=fedCounts.observed
     const n=bins.reduce((a,b)=>a+b,0)
@@ -873,6 +887,10 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   }
   $('fedScenario').onchange=fedPlot
   fedPlot()
+  if(fedArea) $('downloadFedArea').onclick=()=>save('fed-oral-auc-0-4h',[
+   ['trial','series','source','locator','oral_column_n','endpoint_n','profiles','start_min','end_min','mean_mg_h_L','sd_mg_h_L','geometric_mean_mg_h_L','linear_only_mean_mg_h_L'],
+   ['NCT03887884','Reported oral dose',fedSource,'Table II p1042 AUC0-4h (n < 19)',19,'','',0,240,...fedArea.observed,''],
+   ...fedArea.scenarios.map((v,i)=>['NCT03887884',fedName[i],'Simulation','Mixed integration pp1036-1037','','',4096,0,240,...v])])
   if(delay?.dispersion){
    const draw=()=> {
     const j=Number($('delayDraw').value)
