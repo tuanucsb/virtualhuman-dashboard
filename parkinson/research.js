@@ -76,7 +76,7 @@
  nav.className='labNav'
  const repeated=data.sensitivity?.repeat || []
  const daytime=data.sensitivity?.daytime || []
- const count=9+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const count=9+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -430,6 +430,24 @@ Relative error = 100 × (simulated / reported − 1)</pre>
   ['tenth','tenth','Time below 10% of peak','hours','Last downcrossing'],
   ['first','tenth','Time below 10% of peak','hours','First downcrossing']]
  const lateStats=(row,k)=>row.observed[k==='late'?'half':k]
+ const c10=alt?.early_exposure
+ const c10Source='https://www.ema.europa.eu/en/documents/assessment-report/inbrija-epar-public-assessmente-report_en.pdf#page=32'
+ const c10Models=[['agent','Agent'],['M19','M19'],['original','Original'],['no_wait','Agent without added wait']]
+ const c10Panel=c10?`<section id="earlyExposure">
+ <div class="tag">Healthy volunteers · CVT-301-010 · separate transfer check</div>
+ <h2>How much levodopa is present at ten minutes?</h2>
+ <p>After a fasting oral dose, the study reported a geometric mean of <b>${number(c10.reference.geometric_ng_ml,1)} ng/mL</b> at ten minutes (CV ${number(c10.reference.cv_pct,1)}%). This includes background levodopa. The simulation starts at zero and reuses Parkinson’s profiles.</p>
+ <p>At ten minutes the dose still contributes zero in <b>${c10.models.agent.zeros} of ${c10.profiles}</b> agent profiles. A log mean cannot include a zero. Explore how an assumed background changes the comparison.</p>
+ <div class="control"><label for="c10Offset">Background in ng/mL</label><select id="c10Offset">${c10.backgrounds.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></div>
+ <div id="c10Plot" aria-live="polite"></div>
+ <small>Every setting retains all synthetic profiles. The background values are illustrative. The study’s actual predose distribution and handling of low values remain uncertain.</small>
+ <details><summary>Study regimen, source and equation</summary>
+ <p><a href="${c10Source}">EMA assessment, Table 4, page 32</a> reports the oral Sinemet arm of a crossover with ${c10.reference.n} healthy completers. Each received 25 mg carbidopa and 100 mg levodopa in one tablet. Additional carbidopa included 25 mg an hour before that tablet. The simulation omits this pretreatment.</p>
+ <p>The FDA medical review for NDA 209184, Table 3, identifies the unadjusted ten-minute value. Table 4 subtracts baseline and answers a different question. The clinical pharmacology review describes the dosing on PDF page 13. Only the ten-minute sample enters this check. The seven-study peak score stays unchanged.</p>
+ <pre class="method">Xᵢ = 1,000 × Cᵢ(10 min) + B
+Geometric mean = exp(mean(ln Xᵢ))</pre>
+ <p>Convert the dose contribution C from mg/L to ng/mL before adding the same background B to each profile. No assay noise is added. A dash means at least one value is zero, so the log calculation is undefined. Removing the extra wait keeps the agent’s transit rates fixed. This is a model sensitivity check.</p></details>
+ <button id="downloadC10" type="button">Download ten-minute comparisons · CSV</button></section>`:''
  const latePanel=late.length?`<section id="lateDecline">
  <div class="tag">Plasma levodopa · 2 existing cohorts · retrospective</div>
  <h2>How fast does levodopa fall after the peak?</h2>
@@ -644,6 +662,7 @@ Apparent half-life = −ln(2) / k</pre>
  ${qcPanel}
  ${durationPanel}
  ${latePanel}
+ ${c10Panel}
  ${fedPanel}
  ${delayComparison()}
  ${frequencyPanel}
@@ -752,6 +771,25 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   $('downloadSxTerms').onclick=()=>save('regression-coefficients',[
    ['source','term','peak_estimate_mg_L','peak_SE','area_estimate_mg_min_L','area_SE'],
    ...sx.coefs.map((r,i)=>[sxLink,sxTerms[i],...r.slice(1)])])
+ }
+ if(c10){
+  const drawC10=()=>{
+   const i=Number($('c10Offset').value)
+   $('c10Plot').innerHTML=tab(['Simulation','Zero dose contribution','Geometric mean · ng/mL'],
+    c10Models.map(([key,name])=>{
+     const r=c10.models[key],v=r.geometric[i]
+     return [name,r.zeros+' of '+c10.profiles,v==null?'—':number(v,2)]
+    }))
+  }
+  $('c10Offset').onchange=drawC10
+  drawC10()
+  const ref=c10.reference
+  $('downloadC10').onclick=()=>save('ten-minute-levodopa',[
+   ['source','study','population','oral_arm','n','minutes','reported_raw_geometric_ng_ml','reported_CV_pct','model','profiles','zero_contribution_n','assumed_background_ng_ml','simulated_geometric_ng_ml','log_mean_available'],
+   ...c10.backgrounds.flatMap((b,i)=>c10Models.map(([key,name])=>{
+    const r=c10.models[key],v=r.geometric[i]
+    return [c10Source,ref.study,'healthy fasting','Sinemet 25/100 plus carbidopa pretreatment',ref.n,ref.minutes,ref.geometric_ng_ml,ref.cv_pct,name,c10.profiles,r.zeros,b,v??'',v==null?'no':'yes']
+   }))])
  }
  if(durationRows.length){
   function drawDuration(){
