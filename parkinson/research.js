@@ -551,6 +551,8 @@ Apparent half-life = −ln(2) / k</pre>
    <p><button type="button" id="downloadDispersion">Download variation at all 11 draws · CSV</button></p>`:''}</section>`
  }
  const fedArea=alt?.fed_area
+ const horizon=alt?.horizon
+ const schedules=[['base','Agent'],['wait','60 min wait'],['spread','Distributed input']]
  const fedPanel=fedRows.length?`<section id="fedStudy">
  <div class="tag">Parkinson’s disease · oral comparator · ${linkTo('https://clinicaltrials.gov/study/NCT03887884','NCT03887884')}</div>
  <h2>What happens after a meal?</h2>
@@ -567,6 +569,17 @@ Apparent half-life = −ln(2) / k</pre>
  <p>For consecutive concentrations a and b in mg/L separated by Δt hours, add Δt × (a + b) / 2 if b ≥ a. For a fall, add Δt × (a − b) / ln(a / b). Sum the ten intervals from predose to 240 minutes before summarizing across profiles. We divide the reported h·ng/mL values by 1,000.</p>
  <p>We use scheduled draws, keep the morning residual and assume continuous concentrations below the assay limit. Simulated SD describes 4,096 profiles. The CSV also shows the simulated mean using straight lines throughout. This retrospective check does not change the fit.</p></details>
  <p><button id="downloadFedArea" type="button">Download four-hour exposure · CSV</button></p>`:''}
+ ${horizon?`<article id="exposureWindow">
+ <div class="tag">Simulation only · no further doses</div>
+ <h3>How much exposure falls after the last blood draw?</h3>
+ <p>The trial ended sampling at four hours. Here we follow the test tablet separately from the earlier morning dose. The model keeps the absorbed fraction and clearance fixed, so delaying absorption changes when exposure occurs.</p>
+ <div class="control"><label for="areaWindow">Hours after the test tablet</label>
+ <select id="areaWindow">${horizon.hours.map((t,i)=>'<option value="'+i+'">'+t+' hours'+(i?'':' · last study draw')+'</option>').join('')}</select></div>
+ <div id="areaProjection" aria-live="polite"></div>
+ <details><summary>Why the eventual areas agree</summary>
+ <p>In each of ${horizon.profiles.toLocaleString('en-US')} profiles, the total area from a 100 mg dose equals 100 × bioavailability / clearance. The three simulations use the same profiles and dose. One shifts delivery by an hour. Another splits the input into nine equal parts delivered every 15 minutes from 0 to 120 minutes.</p>
+ <p>We integrate the continuous simulated plasma curves without measurement noise. The trial comparison above uses scheduled samples and includes the assumed morning tablet taken five hours earlier. Later simulated values cannot establish whether a meal changes absorption in patients.</p></details>
+ <p><button type="button" id="downloadProjection">Download simulated exposure by time · CSV</button></p></article>`:''}
  ${fedCounts?`<div id="fedTiming" aria-live="polite"></div>
  <p>Distributed input gives a median of ${fedCounts.scenarios[4][1]} minutes and an interquartile width of ${fedCounts.scenarios[4][2]-fedCounts.scenarios[4][0]} minutes. The study reported a median of ${fedCounts.observed[1]} minutes and a width of ${fedCounts.observed[2]-fedCounts.observed[0]} minutes. A matching median alone can hide differences in variability.</p>
  <p><a href="${fedSource}">Safirstein et al., Figure 5 and accompanying text</a> report oral peak-time quartiles. These describe variation across participants. The study gives no counts by draw here. We use the first postdose maximum per simulated profile at scheduled times. Actual sampling times could vary, and a peak at the last draw could miss a later maximum.</p>
@@ -887,6 +900,26 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   }
   $('fedScenario').onchange=fedPlot
   fedPlot()
+  if(horizon){
+   const drawWindow=()=>{
+    const j=Number($('areaWindow').value), limit=horizon.eventual
+    const gap=100*(1-horizon.spread[j]/horizon.base[j])
+    $('areaProjection').innerHTML=`<p>Through hour ${horizon.hours[j]}, distributed input gives <b>${number(gap,1)}% less</b> test-dose exposure than the agent’s usual input. The eventual mean is ${number(limit,4)} mg·h/L for all three.</p>
+     ${tab(['Test tablet','Through cutoff','After cutoff','% after'],schedules.map(([key,label])=>{
+      const v=horizon[key][j]
+      return [label,number(v,4),number(limit-v,4),number(100*(1-v/limit),1)+'%']
+     }))}
+     <small>Mean areas in mg·h/L. Percentages use the ratio of mean areas. The morning tablet adds ${number(horizon.morning[j],4)} mg·h/L from the test dose to this cutoff in each scenario.</small>`
+   }
+   $('areaWindow').onchange=drawWindow
+   drawWindow()
+   $('downloadProjection').onclick=()=>save('simulation-exposure-by-time',[
+    ['source','profiles','scenario','cutoff_h','test_through_mg_h_L','test_after_mg_h_L','test_total_mg_h_L','test_pct_after','morning_through_mg_h_L','morning_after_mg_h_L'],
+    ...horizon.hours.flatMap((t,j)=>schedules.map(([key,label])=>{
+     const v=horizon[key][j],m=horizon.morning[j],a=horizon.eventual
+     return ['Simulation',horizon.profiles,label,t,v,a-v,a,100*(1-v/a),m,horizon.residual-m]
+    }))])
+  }
   if(fedArea) $('downloadFedArea').onclick=()=>save('fed-oral-auc-0-4h',[
    ['trial','series','source','locator','oral_column_n','endpoint_n','profiles','start_min','end_min','mean_mg_h_L','sd_mg_h_L','geometric_mean_mg_h_L','linear_only_mean_mg_h_L'],
    ['NCT03887884','Reported oral dose',fedSource,'Table II p1042 AUC0-4h (n < 19)',19,'','',0,240,...fedArea.observed,''],
