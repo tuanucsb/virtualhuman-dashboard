@@ -93,6 +93,7 @@
     linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
     n,number(o),number(a),number(m),number(r),number(a-o)])
  const alt=data.sensitivity
+ const allocation=alt?.allocation
  const dev=alt?.development
  const contin='https://doi.org/10.3233/JPD-223374'
  const methods=['Agent','M19','Original','Lag only']
@@ -716,18 +717,25 @@ Apparent half-life = −ln(2) / k</pre>
  ${tab(['Healthy volunteers','Observed','Agent','M19','Original'],[compare('Median peak time · min',0,0),compare('Mean peak concentration · mg/L',1,1,3)])}
  <p>${study} selected participants with delayed gastric emptying. Both values below are <b>before treatment</b>. The groups are identified by later assignment. Simulating only profiles with an extra gastric wait tests a selection hypothesis.</p>
  ${tab(['Baseline median · min','Observed','Agent','M19','Original'],[compare('Placebo group · n = 17',3,2),compare('Camicinal group · n = 35',3,3)])}
- <p>For the agent, selecting retained profiles moves the median from ${model.agent[2]} to ${model.agent[3]} minutes. The flag does not reproduce a measured gastric half-time of at least 70 minutes. Actual medication and the test meal are unresolved. The original model ignores the wait.</p>
+ <p>For the agent, selecting retained profiles moves the median from ${model.agent[2]} to ${model.agent[3]} minutes. The flag does not reproduce a measured gastric half-time of at least 70 minutes. Participants took their usual medication ten minutes after a standardized test meal. Individual regimens and the meal’s effect are missing from this simulation. The original model ignores the wait.</p>
  <details><summary>Extraction and sampling assumptions</summary>
  <p>Hsu’s levodopa row gives 1.0 h and 1,094 ng/mL, converted by multiplying hours by 60 and dividing ng/mL by 1,000. Samples at 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 600 and 720 minutes. The carbidopa row is excluded.</p>
  <p>The fifth registered outcome gives 1.50 and 2.00 h at baseline. Counts come from the baseline row. The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5838770/">study report</a> describes 30-minute sampling over four hours, so we use a nominal grid from 30 to 240 minutes. Neither challenge enters model selection. Both were known before testing.</p></details></section>
  <section><div class="tag">Paired simulation · 48 synthetic profiles</div>
  <h2>From the stomach to the brain</h2>
  <p>Compare the reference model <b style="color:#006e68">― solid teal</b> with <b style="color:#964316">┅ dashed orange</b> after halving the assumed renal clearance. Overlapping lines indicate little or no change. The time slider reads the same profiles in both scenarios.</p>
+ ${allocation?`<h3>Can plasma measurements locate the tablet?</h3>
+ <p>At 30 minutes, the simulated stomach fraction ranges from <b>${number(allocation.stomach[0][2],1)}%</b> to <b>${number(allocation.stomach[3][2],1)}%</b> with exactly the same plasma curve. Move the boundary between stomach and intestine to see which estimates depend on that assumption.</p>
+ <div class="control"><label for="stomachStages">Stages assigned to the stomach</label>
+ <select id="stomachStages">${allocation.stages.map((k,i)=>'<option value="'+i+'">'+k+(i?' stages':' stage · reference')+'</option>').join('')}</select></div>
+ <p>Each route keeps its original number of stages, five or six. Changing the boundary relabels where the input is waiting. The amount delivered to blood stays fixed. A separate stomach measurement would be needed to choose a boundary.</p>`:''}
  <label class="control">Time after pulse <input type="range" id="organTime" min="0" max="16" value="4" step="1"><b id="minute"></b></label>
+ ${allocation?'<p id="stageRead" aria-live="polite"></p>':''}
  <div class="plotGrid">${labels.map((name,j)=>'<article><h3>'+name+'</h3><div id="plot'+j+'"></div></article>').join('')}</div>
  <details><summary>Equations, assumptions and conservation check</summary>
- <p>Each oral route assigns its first Erlang stage to the stomach and the remaining stages to intestinal transit. The anatomical split is hypothetical. Percentages track the bioavailable input. Cumulative renal removal tracks a share of apparent clearance in model-equivalent mg. Relative availability can exceed one, so this curve cannot predict measured urinary mass. Brain concentrations are downstream readouts without feedback to systemic mass.</p>
- <pre class="method">S = Σ wᵣ exp(−λᵣ max(t−W,0))
+ <p>The reference assigns the first Erlang stage of each route to the stomach and the rest to intestinal transit. For k stomach stages, sum the first k stage fractions on each route, weighted by its input share. The anatomical split is hypothetical. Percentages track the bioavailable input. Cumulative renal removal tracks a share of apparent clearance in model-equivalent mg. Relative availability can exceed one, so this curve cannot predict measured urinary mass. Brain concentrations are downstream readouts without feedback to systemic mass.</p>
+ <pre class="method">xᵣ = λᵣ max(t−W,0)
+S = Σᵣ wᵣ exp(−xᵣ) Σⱼ₌₀ᵏ⁻¹ xᵣʲ / j!
 Intestine = 1 − S − cumulative absorbed fraction
 CL′ = CL × (0.90 + 0.10 r)     r = 1 or 0.5
 dU/dt = 0.10 r CL × plasma concentration
@@ -735,7 +743,7 @@ dP/dt = 0.35 A − 0.45 P
 Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  <p>The renal share is an illustrative assumption informed by a <a href="https://makhillpublications.co/files/published-files/mak-rjbs/2012/1-23-30.pdf#page=3">pharmacokinetic review</a>. The remaining 90% groups nonrenal processes together. Halving the renal component changes overall clearance by 5%. This is a sensitivity test, with no mapping to kidney disease stages.</p>
  <p>Maximum absolute residual across profiles, scenarios and sampled times was ${number(Math.max(data.base.residual_mg,data.reduced.residual_mg),6)} mg, using 0.25-minute numerical integration. Mass balance checks the calculation only. No kidney or brain measurements were fitted here.</p></details>
- <p><button type="button" id="downloadSeries">Download paired curves · CSV</button> <button type="button" id="downloadChecks">Download study checks · CSV</button></p></section>
+ <p><button type="button" id="downloadSeries">Download paired curves · CSV</button> ${allocation?'<button type="button" id="downloadStages">Download all stomach and intestine estimates · CSV</button>':''} <button type="button" id="downloadChecks">Download study checks · CSV</button></p></section>
  <p>${guide} · ${evidence} · ${linkTo('equations.html#exposure','Oral exposure equations')}</p>`
  menu.after(panel)
  const jump=$('researchJump')
@@ -755,12 +763,15 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   heading.focus({preventScroll:true})
   heading.scrollIntoView({block:'start'})
  }
+ const stageIndex=()=>allocation?Number($('stomachStages').value):0
+ const curves=(branch,j)=>allocation&&j<2?(j===0?allocation.stomach:allocation.bowel)[stageIndex()]:branch.curves[j]
  const plot=()=>{
   const i=Number($('organTime').value)
   $('minute').textContent=i*15+' min'
   $('organTime').setAttribute('aria-valuetext',i*15+' minutes')
+  if(allocation) $('stageRead').textContent='Mean input at '+(i*15)+' minutes · Stomach '+number(curves(data.base,0)[i],1)+'% · Intestine '+number(curves(data.base,1)[i],1)+'% · Delivered '+number(allocation.delivered[i],1)+'%'
   labels.forEach((name,j)=>{
-   const a=data.base.curves[j],b=data.reduced.curves[j],low=j===5?Math.min(...a,...b):0,high=Math.max(...a,...b)
+   const a=curves(data.base,j),b=curves(data.reduced,j),low=j===5?Math.min(...a,...b):0,high=Math.max(...a,...b)
    const x=n=>28+16*n,y=v=>93-(v-low)*70/Math.max(high-low,1e-10)
    const path=v=>v.map((point,k)=>x(k)+','+y(point)).join(' ')
    const val=v=>number(v,j===5?5:j<2?1:3)
@@ -773,6 +784,12 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    <text x="4" y="111">0 h</text><text x="144" y="111">2 h</text><text x="266" y="111">4 h</text></svg>
    <span class="read">${val(a[i])} → ${val(b[i])} ${units[j]}</span>`
   })
+ }
+ if(allocation){
+  $('stomachStages').onchange=plot
+  $('downloadStages').onclick=()=>save('simulated-transit-stages',[
+   ['source','profiles','minute','stomach_stages','stomach_pct','intestine_pct','delivered_pct'],
+   ...allocation.stages.flatMap((k,j)=>allocation.delivered.map((d,i)=>['Simulation',48,i*15,k,allocation.stomach[j][i],allocation.bowel[j][i],d]))])
  }
  $('organTime').oninput=plot
  plot()
@@ -1083,7 +1100,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(dev) $('downloadDevelopment').onclick=()=>save('development-comparisons',[
   ['panel','source','n','early_n','early_pct','peak_difference_pct','area_180_difference_pct'],
   ['published',contin+' Figure 4 and Discussion',500,372,...dev.reference],...devRows])
- $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal'],...labels.flatMap((s,j)=>data.base.curves[j].map((v,i)=>[i*15,s,units[j],v,data.reduced.curves[j][i]]))])
+ $('downloadSeries').onclick=()=>save('organ-sensitivity',[['minute','compartment','unit','reference','half_renal','stomach_stages'],...labels.flatMap((s,j)=>curves(data.base,j).map((v,i)=>[i*15,s,units[j],v,curves(data.reduced,j)[i],stageIndex()+1]))])
  $('downloadChecks').onclick=()=>save('study-checks',[['source','endpoint','n','observed','agent','M19','original','observed_SD_if_available','agent_variable_wait_if_available','agent_without_morning_doses_if_available','agent_without_final_draw_if_available','agent_linear_up_log_down_5h_AUC_if_available'],
   ...data.rows.map(([id,n,...v],i)=>[src(id),i<2?'PD mean min':i<6?'Healthy median min':'Healthy day 12 placebo dose 1 mean time to peak min',n,...v,id===spacedStudy&&firstTiming?firstTiming[4]:spread.find(r=>r[0]===id)?.[3]??'']),
   ...ipx.map(([key,n,o,sd,...v])=>[fda,'Table 14 NCT03007888 PD day 1 IR levodopa per 100 mg mean '+pdLabels[key],n,o,...v,sd]),
