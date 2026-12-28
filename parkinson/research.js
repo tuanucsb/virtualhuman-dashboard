@@ -93,6 +93,8 @@
     linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
     n,number(o),number(a),number(m),number(r),number(a-o)])
  const alt=data.sensitivity
+ const gastric=alt?.gastric_baseline
+ const gastricArms=['Later placebo','Later camicinal']
  const allocation=alt?.allocation
  const dev=alt?.development
  const contin='https://doi.org/10.3233/JPD-223374'
@@ -718,6 +720,16 @@ Apparent half-life = −ln(2) / k</pre>
  <p>${study} selected participants with delayed gastric emptying. Both values below are <b>before treatment</b>. The groups are identified by later assignment. Simulating only profiles with an extra gastric wait tests a selection hypothesis.</p>
  ${tab(['Baseline median · min','Observed','Agent','M19','Original'],[compare('Placebo group · n = 17',3,2),compare('Camicinal group · n = 35',3,3)])}
  <p>For the agent, selecting retained profiles moves the median from ${model.agent[2]} to ${model.agent[3]} minutes. The flag does not reproduce a measured gastric half-time of at least 70 minutes. Participants took their usual medication ten minutes after a standardized test meal. Individual regimens and the meal’s effect are missing from this simulation. The original model ignores the wait.</p>
+ ${gastric?`<h3>Does the model also capture exposure and peak height?</h3>
+ <p>These are baseline geometric means per milligram of levodopa. The registry gives different sample sizes for peak concentration and four-hour area. The same simulation is compared with both groups before treatment.</p>
+ <div class="control"><label for="gastricGroup">Simulated profiles</label>
+ <select id="gastricGroup"><option value="wait">Extra wait · ${gastric.n} profiles</option><option value="all">All 4,096 profiles</option></select></div>
+ <div id="gastricSummary" aria-live="polite"></div>
+ <details><summary>Trial values, units and calculation</summary>
+ <p>${study} reports geometric means and geometric coefficients of variation for baseline area (outcome 1) and peak (outcome 3). The study enrolled people with Parkinson’s disease and delayed gastric emptying by a carbon-13 breath test. The two groups took their usual levodopa before starting the assigned study treatment. This comparison cannot estimate a camicinal effect.</p>
+ <p>For each simulated 100 mg pulse, multiply mg/L by 1,000 and divide by 100 mg. Take the highest sampled concentration and integrate the first four hours with straight lines between draws. Then take geometric means across profiles. We assume zero predose concentration and 30-minute draws. Actual sample times, dose histories and the study’s integration rule are uncertain.</p>
+ <p>Peak units are ng/mL per mg. Area units are ng·h/mL per mg. The additional wait is a simulated subgroup criterion. Neither endpoint changed the fit.</p></details>
+ <p><button id="downloadGastric" type="button">Download baseline exposures and peaks · CSV</button></p>`:''}
  <details><summary>Extraction and sampling assumptions</summary>
  <p>Hsu’s levodopa row gives 1.0 h and 1,094 ng/mL, converted by multiplying hours by 60 and dividing ng/mL by 1,000. Samples at 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 600 and 720 minutes. The carbidopa row is excluded.</p>
  <p>The fifth registered outcome gives 1.50 and 2.00 h at baseline. Counts come from the baseline row. The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5838770/">study report</a> describes 30-minute sampling over four hours, so we use a nominal grid from 30 to 240 minutes. Neither challenge enters model selection. Both were known before testing.</p></details></section>
@@ -784,6 +796,22 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    <text x="4" y="111">0 h</text><text x="144" y="111">2 h</text><text x="266" y="111">4 h</text></svg>
    <span class="read">${val(a[i])} → ${val(b[i])} ${units[j]}</span>`
   })
+ }
+ if(gastric){
+  const renderGastric=()=>{
+   const v=gastric[$('gastricGroup').value]
+   const gaps=gastric.observed.map(([id,n,mean])=>100*(v[0][id===1?0:1]/mean-1))
+   const band=i=>gaps.slice(i,i+2).sort((a,b)=>a-b).map(x=>(x>0?'+':'')+number(x,1)+'%').join(' to ')
+   $('gastricSummary').innerHTML=`<p>Agent difference from the two baseline means · area <b>${band(0)}</b> · peak <b>${band(2)}</b>.</p>
+    ${tab(['Baseline group','Area (n)','Peak (n)'],gastricArms.map((arm,i)=>[arm,...[i,i+2].map(j=>number(gastric.observed[j][2],2)+' ('+gastric.observed[j][1]+')')]))}
+    ${tab(['Simulation','Area','Peak'],v.map((row,i)=>[['Agent','M19','Original'][i],...row.map(x=>number(x,2))]))}
+    <small>Area in ng·h/mL per mg and peak in ng/mL per mg. The first table shows observations. The second shows simulations.</small>`
+  }
+  $('gastricGroup').onchange=renderGastric
+  renderGastric()
+  $('downloadGastric').onclick=()=>save('delayed-emptying-baseline',[
+   ['source','visit','outcome','future_arm','n','unit','geometric_mean','geometric_cv_pct','selection','profiles','agent_gm','M19_gm','original_gm'],
+   ...['wait','all'].flatMap(key=>gastric.observed.map(([id,n,mean,cv],j)=>[src('NCT01602549'),'Baseline',id,gastricArms[j%2],n,id===1?'ng h/mL/mg':'ng/mL/mg',mean,cv,key,key==='wait'?gastric.n:4096,...gastric[key].map(r=>r[id===1?0:1])]))])
  }
  if(allocation){
   $('stomachStages').onchange=plot
