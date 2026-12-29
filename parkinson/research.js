@@ -94,6 +94,8 @@
     n,number(o),number(a),number(m),number(r),number(a-o)])
  const alt=data.sensitivity
  const gastric=alt?.gastric_baseline
+ const gastricDelivery=alt?.gastric_delivery
+ const deliveryNames=['Usual input','60 min later','Distributed input']
  const gastricArms=['Later placebo','Later camicinal']
  const allocation=alt?.allocation
  const dev=alt?.development
@@ -725,6 +727,13 @@ Apparent half-life = −ln(2) / k</pre>
  <div class="control"><label for="gastricGroup">Simulated profiles</label>
  <select id="gastricGroup"><option value="wait">Extra wait · ${gastric.n} profiles</option><option value="all">All 4,096 profiles</option></select></div>
  <div id="gastricSummary" aria-live="polite"></div>
+ ${gastricDelivery?`<h3>Can slower delivery explain the high peak?</h3>
+ <p>Compare two ways of adding a one-hour delay on average. One shifts the entire input. The other spreads the same amount over two hours. Both use the agent and the profiles selected above.</p>
+ <div id="gastricDelivery" aria-live="polite"></div>
+ <details><summary>How the delivery experiment works</summary>
+ <p>We reused the earlier meal simulation’s schedules. The distributed input has nine equal fractions arriving every 15 minutes from 0 through 120 minutes. The 100 mg pulse, profile-specific waits, clearance and measurement noise stay fixed. We assume no residual drug at baseline.</p>
+ <p>For each profile we sum the fractions’ concentrations before applying noise and finding the first highest sample. We report geometric means for four-hour area and peak, and median time to peak. The reported baseline groups have different sample counts by measure. Observed areas and peaks come from registry outcomes 1 and 3, times from outcome 5. No participant received these simulated schedules. No parameters were fitted here.</p></details>
+ <p><button type="button" id="downloadGastricDelivery">Download delivery comparison · CSV</button></p>`:''}
  <details><summary>Trial values, units and calculation</summary>
  <p>${study} reports geometric means and geometric coefficients of variation for baseline area (outcome 1) and peak (outcome 3). The study enrolled people with Parkinson’s disease and delayed gastric emptying by a carbon-13 breath test. The two groups took their usual levodopa before starting the assigned study treatment. This comparison cannot estimate a camicinal effect.</p>
  <p>For each simulated 100 mg pulse, multiply mg/L by 1,000 and divide by 100 mg. Take the highest sampled concentration and integrate the first four hours with straight lines between draws. Then take geometric means across profiles. We assume zero predose concentration and 30-minute draws. Actual sample times, dose histories and the study’s integration rule are uncertain.</p>
@@ -798,8 +807,21 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   })
  }
  if(gastric){
+  const reportedDelivery=gastricArms.map((arm,i)=>[arm,gastric.observed[i][2],gastric.observed[i+2][2],input[i+2]])
+  if(gastricDelivery) $('downloadGastricDelivery').onclick=()=>save('gastric-delivery',[
+   ['source','series','selection','simulated_profiles','area_n','peak_n','time_n','area_gm_ng_h_mL_per_mg','peak_gm_ng_mL_per_mg','median_peak_min'],
+   ...reportedDelivery.map(([name,...row],i)=>[src('NCT01602549'),name,'Baseline','',gastric.observed[i][1],gastric.observed[i+2][1],[17,35][i],...row]),
+   ...['wait','all'].flatMap(key=>gastricDelivery[key].map((r,i)=>['Simulation',deliveryNames[i],key,key==='wait'?gastric.n:4096,'','','',...r]))])
   const renderGastric=()=>{
    const v=gastric[$('gastricGroup').value]
+   if(gastricDelivery){
+    const sims=gastricDelivery[$('gastricGroup').value]
+    const [base,shift,spread]=sims
+    const pct=(x,y)=>number(100*(x/y-1),1)+'%'
+    $('gastricDelivery').innerHTML=`<p>Relative to usual input, shifting the dose changes the peak by <b>${pct(shift[1],base[1])}</b>. Spreading it changes the peak by <b>${pct(spread[1],base[1])}</b> and four-hour area by <b>${pct(spread[0],base[0])}</b>.</p>
+     ${tab(['Source','Area','Peak','Time (min)'],[...reportedDelivery,...sims.map((x,i)=>[deliveryNames[i],...x])].map(([label,a,p,t])=>[label,number(a,2),number(p,2),t]))}
+     <small>First two rows · observed before treatment. Last three · simulated. Area in ng·h/mL per mg, peak in ng/mL per mg.</small>`
+   }
    const gaps=gastric.observed.map(([id,n,mean])=>100*(v[0][id===1?0:1]/mean-1))
    const band=i=>gaps.slice(i,i+2).sort((a,b)=>a-b).map(x=>(x>0?'+':'')+number(x,1)+'%').join(' to ')
    $('gastricSummary').innerHTML=`<p>Agent difference from the two baseline means · area <b>${band(0)}</b> · peak <b>${band(2)}</b>.</p>
