@@ -117,6 +117,7 @@
   ['Median peak','mg/L',1.8,413,3,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4'],
   ['Median area to 3 h','mg·min/L',131,413,2,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4']]
  const noise=search?.noise || []
+ const waitFit=search?.wait
  const sx=alt?.sex_effect
  const sxLink='https://pmc.ncbi.nlm.nih.gov/articles/PMC9837688/#jpd-12-jpd223374-t002'
  const sxTerms=['Intercept','Age (years)','Weight (kg)','Female vs male','OFF motor score','100 vs 50 mg','150 vs 50 mg','200 vs 50 mg','Benserazide vs carbidopa']
@@ -187,7 +188,19 @@ Loss = |early % / 74.4 − 1|
  <p><a href="${contin}">Contin et al.</a> measured 500 people with parkinsonism taking their usual first morning dose after an overnight fast. The early fraction covers that whole series. <a href="${fitTargets[1][5]}">Supplementary Table 4</a> gives peak and area for the 413 people who received 100 mg. These groups overlap.</p>
  <p>Simulations use 2,048 profiles per group. Each profile receives a single 100 mg pulse with samples at 0, 15, 30, 45, 60, 75, 90, 120, 150 and 180 minutes. The first maximum sets the peak time. Area uses linear trapezoids. The simulation omits breakfast and does not match both study inhibitors.</p>
  <p>Divide each simulated summary by its target, subtract one and take the absolute value. Add the three terms to obtain the loss. Each bar uses that term divided by the total. A smaller loss on these data does not establish accuracy in other trials.</p></details>
- <button type="button" id="downloadFit">Download all fit components · CSV</button></section>`:''
+ <button type="button" id="downloadFit">Download all fit components · CSV</button>
+ ${waitFit?`<details id="waitFit"><summary>How did we estimate the ${number(100*waitFit.scenarios[1][0],1)}% chance of an extra gastric wait?</summary>
+ <p><a href="${contin}">Contin et al., Results and Figure 4</a> reported that 74.4% of 500 people reached their plasma peak by 45 minutes. The original simulation used the same 8,000 profiles twice. With no extra wait, ${number(100*waitFit.unheld,3)}% peaked early. When all waited, ${number(100*waitFit.held,3)}% peaked early.</p>
+ <pre class="method">r = (1 − p) × r₀ + p × r₁
+p = (r₀ − r) / (r₀ − r₁)
+  = (${number(waitFit.unheld,5)} − 0.744) /
+    (${number(waitFit.unheld,5)} − ${number(waitFit.held,5)})
+  ≈ ${number(waitFit.scenarios[1][0],5)}</pre>
+ <p>Here p is the chance of an extra wait. We assumed a lognormal wait with median 30 minutes and log SD 0.40, clipped to 10–90 minutes. A different wait distribution could fit the same early fraction. This calculation cannot measure gastroparesis prevalence.</p>
+ <p>The middle row uses the fitted probability. The other rows use the 2.5th and 97.5th percentiles from 4,000 repeats that resampled simulated groups and varied the observed fraction using Beta(372.5, 128.5). We held the equations, profiles and random draws fixed. Each row summarizes the same 12 additional simulation groups.</p>
+ <div id="waitComparison"></div>
+ <small>Loss averages the three-term error across groups. Lower is better. These simulations reuse the development data and provide no independent clinical validation.</small>
+ <button type="button" id="downloadWait">Download all 14 groups and both models · CSV</button></details>`:''}</section>`:''
  const searchPanel=search?`<section id="developmentSearch"><div class="tag">Agent selection · development evidence only</div>
  <h2>Does the fit hold up in other simulated groups?</h2>
  <p>The agents tested ${search.new} proposals distinct from those in the previous ${search.prior_runs} runs and retested the strongest recent equation. ${search.retained?'They kept the recent equation.':'They selected a new equation with a lower worst-case loss on the two development panels.'}</p>
@@ -1119,6 +1132,20 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(fit.length){
   const terms=row=>row.map((v,k)=>Math.abs(v/fitTargets[k][2]-1))
   const total=row=>terms(row).reduce((a,b)=>a+b,0)
+  if(waitFit){
+   $('waitComparison').innerHTML=tab(['Wait chance','Agent early','Agent loss','M19 loss','Lower agent loss'],
+    waitFit.scenarios.map(([p,all])=>{
+     const rows=all.slice(2)
+     const avg=f=>rows.reduce((s,r)=>s+f(r),0)/rows.length
+     return [number(p*100,3)+'%',number(avg(r=>r[1][0]),2)+'%',
+      number(avg(r=>total(r[1])),5),number(avg(r=>total(r[2])),5),
+      rows.filter(([,a,m])=>total(a)<total(m)).length+' of '+rows.length]
+    }))
+   $('downloadWait').onclick=()=>save('development-gastric-wait',[
+    ['wait_probability','purpose','seed','profiles','model','peak_by_45_min_pct','median_peak_mg_L','median_area_mg_min_L','loss'],
+    ...waitFit.scenarios.flatMap(([p,rows])=>rows.flatMap(([seed,a,m],i)=>[a,m].map((r,k)=>
+     [p,i<2?'selection':'sensitivity',seed,2048,k?'M19':'Agent',...r,total(r)])))])
+  }
   if(qc){
    const drawPrecision=()=>{
     const extra=$('qcGroups').value==='extra'
