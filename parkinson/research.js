@@ -76,7 +76,8 @@
  nav.className='labNav'
  const repeated=data.sensitivity?.repeat || []
  const daytime=data.sensitivity?.daytime || []
- const count=9+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const chana=data.sensitivity?.chana
+ const count=9+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -671,6 +672,24 @@ Apparent half-life = −ln(2) / k</pre>
    <b style="left:${sdPct(sd)}"></b><em style="left:${sdPct(observed)}"></em></div>
    <strong>${number(sd,1)}</strong></div>`
  const withinBand=method=>spread.filter(r=>r[1]===method&&r[3]>=r[6]&&r[3]<=r[7]).length
+ const chanaSource='https://doi.org/10.4067/S0034-98872003000600006'
+ const chanaUnit=k=>k==='Tmax'?'min':'mg/L'
+ const chanaPanel=chana?`<section id="chanaStudy">
+ <div class="tag">Advanced Parkinson’s disease · separate retrospective comparison</div>
+ <h2>How well does the model predict a 250 mg dose?</h2>
+ <p>One randomized study compared two tablets in people with motor fluctuations. Each arm had 15 participants. The simulation treats the products identically, so it cannot test whether the formulations differ.</p>
+ ${tab(['Tablet','Peak measure','Reported mean ± SE','Agent','M19','Original','Agent − reported'],
+ chana.rows.map(([arm,n,k,o,se,...v])=>{
+  const d=k==='Tmax'?1:3
+  return [esc(arm),k==='Tmax'?'Time · min':'Concentration · mg/L',number(o,d)+' ± '+number(se,d),
+   ...v.map(z=>number(z,d)),(v[0]>o?'+':'')+number(v[0]-o,d)]
+ }))}
+ <small>SE is the reported standard error of the mean. These four measurements come from two arms of one study. They do not enter the fit or the seven reference studies.</small>
+ <details><summary>Regimen, sampling times and calculation</summary>
+ <p><a href="${chanaSource}">Chaná et al., 2003, Material y método</a> describe a 9 am test after 12 hours without food or antiparkinsonian medication. Participants received domperidone and one tablet containing 250 mg levodopa and 25 mg carbidopa, divided in two and taken with 100 mL water.</p>
+ <p>Plasma levodopa samples were scheduled at ${chana.minutes.join(', ')} minutes. The <a href="https://pubmed.ncbi.nlm.nih.gov/12942590/">abstract, Results</a> reports peak concentrations in ng/mL. Divide the mean and SE by 1,000 for mg/L. Arm sizes refer to randomization. Separate endpoint counts were unavailable.</p>
+ <p>For each of ${chana.profiles.toLocaleString('en-US')} simulated profiles, multiply the 100 mg curve by 2.5 and apply the same measurement noise across models. Average the individual highest concentrations and their first postdose peak times separately. Linear scaling assumes unchanged exposure per mg. The model omits domperidone, tablet splitting and the different carbidopa ratio. The simulated profiles were not selected for advanced disease.</p></details>
+ <button type="button" id="downloadChana">Download both arms and sampling times · CSV</button></section>`:''
  const spreadPanel=spread.length?`<section><div class="tag">Parkinson’s disease · same two timing studies</div>
  <h2>How much does peak time vary between people?</h2>
  <p>Each study reports a standard deviation (SD) for the time to peak plasma levodopa after the first immediate-release dose. The SD measures differences between participants. A larger SD means their peak times were more spread out.</p>
@@ -707,6 +726,7 @@ Apparent half-life = −ln(2) / k</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${chanaPanel}
  ${fitPanel}
  ${sxPanel}
  ${noisePanel}
@@ -907,6 +927,9 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(chana) $('downloadChana').onclick=()=>save('advanced-pd-250mg',[
+  ['source','locator','arm','randomized_n','levodopa_mg','carbidopa_mg','draws_min','endpoint','unit','observed_mean','observed_SE','profiles','agent_mean','M19_mean','original_mean'],
+  ...chana.rows.map(([arm,n,k,o,se,...v])=>[chanaSource,'Abstract Results and Material y método',arm,n,250,25,chana.minutes.join(' '),k,chanaUnit(k),o,se,chana.profiles,...v])])
  if(sx){
   const labels=['Study regression','Agent simulation','M19 simulation']
   const contrast=([m,f])=>[m,f,f-m,100*(f-m)/m]
@@ -1234,6 +1257,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ...auc.map(([id,o,a])=>[areaLabels[id][1],id+' healthy mean levodopa AUC0-inf mg h/L',areaLabels[id][2],o,a,a,a]),
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
+  ...(chana?chana.rows.map(([arm,n,k,o,se,...v])=>[chanaSource,arm+' PD 250/25 mg LD/CD with domperidone, randomized n, mean '+k+' '+chanaUnit(k)+' (SE '+se+')',n,o,...v]):[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(12-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
