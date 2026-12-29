@@ -94,6 +94,7 @@
     n,number(o),number(a),number(m),number(r),number(a-o)])
  const alt=data.sensitivity
  const gastric=alt?.gastric_baseline
+ const groupRanges=alt?.gastric_ranges
  const gastricDelivery=alt?.gastric_delivery
  const deliveryNames=['Usual input','60 min later','Distributed input']
  const gastricArms=['Later placebo','Later camicinal']
@@ -727,6 +728,16 @@ Apparent half-life = −ln(2) / k</pre>
  <div class="control"><label for="gastricGroup">Simulated profiles</label>
  <select id="gastricGroup"><option value="wait">Extra wait · ${gastric.n} profiles</option><option value="all">All 4,096 profiles</option></select></div>
  <div id="gastricSummary" aria-live="polite"></div>
+ ${groupRanges?`<h3>Could small groups explain the difference?</h3>
+ <p>For each outcome, we drew ${groupRanges.draws.toLocaleString('en-US')} simulated groups with the same number of people as the trial. Compare the reported result with the middle 95% of group estimates from the profiles selected above.</p>
+ <div class="control"><label for="gastricMetric">Baseline measurement</label>
+ <select id="gastricMetric"><option value="0">Four-hour area</option><option value="1" selected>Peak concentration</option><option value="2">Time to peak</option></select></div>
+ <div id="gastricRanges" aria-live="polite"></div>
+ <small>Teal bars show simulated ranges and teal lines mark their medians. Orange dots show observed group values. Overlapping marks can indicate identical values on the 30-minute grid.</small>
+ <details><summary>What the ranges include</summary>
+ <p>Each draw selects whole synthetic profiles with replacement, using the same indices across models. We calculate a geometric mean for area or peak, and a median for peak time. The endpoints use separate draws because the overlap of participants is uncertain. The bars run from the 2.5th to the 97.5th percentile.</p>
+ <p>These simulations describe variation from sampling a fixed model population. They do not account for uncertainty in model parameters, site differences, meal effects or individual medication regimens. They cannot establish a treatment effect. The <a href="https://www.clinicaltrialsregister.eu/ctr-search/trial/2011-004438-32/results">EU registry</a> and ${study} describe the same trial.</p></details>
+ <p><button type="button" id="downloadGastricRanges">Download simulated group ranges · CSV</button></p>`:''}
  ${gastricDelivery?`<h3>Can slower delivery explain the high peak?</h3>
  <p>Compare two ways of adding a one-hour delay on average. One shifts the entire input. The other spreads the same amount over two hours. Both use the agent and the profiles selected above.</p>
  <div id="gastricDelivery" aria-live="polite"></div>
@@ -812,7 +823,39 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    ['source','series','selection','simulated_profiles','area_n','peak_n','time_n','area_gm_ng_h_mL_per_mg','peak_gm_ng_mL_per_mg','median_peak_min'],
    ...reportedDelivery.map(([name,...row],i)=>[src('NCT01602549'),name,'Baseline','',gastric.observed[i][1],gastric.observed[i+2][1],[17,35][i],...row]),
    ...['wait','all'].flatMap(key=>gastricDelivery[key].map((r,i)=>['Simulation',deliveryNames[i],key,key==='wait'?gastric.n:4096,'','','',...r]))])
+  if(groupRanges){
+   const names=['Agent','M19','Original']
+   const measures=['Geometric mean area','Geometric mean peak','Median time to peak']
+   const u=['ng·h/mL per mg','ng/mL per mg','min']
+   const ranges=()=>{
+    const k=Number($('gastricMetric').value), rows=groupRanges[$('gastricGroup').value]
+    const fmt=x=>number(x,k===2?0:2)
+    const top=Math.ceil(1.1*Math.max(...reportedDelivery.map(r=>r[k+1]),...rows.flatMap(r=>[r[2*k][2],r[2*k+1][2]])))
+    $('gastricRanges').innerHTML=`<p>${measures[k]} · scale from 0 to ${top} ${u[k]}</p>
+     <div class="plotGrid">${reportedDelivery.map((r,i)=>{
+      const j=2*k+i, obs=r[k+1]
+      return `<article><b>${r[0]} · n = ${groupRanges.counts[j]}</b><p style="color:#963d09">Reported ${fmt(obs)} ${u[k]}</p>
+       ${rows.map((row,m)=>{
+        const [lo,mid,hi]=row[j]
+        return `<div class="groupRange" style="margin:14px 0">${names[m]} · ${fmt(mid)} [${fmt(lo)}–${fmt(hi)}]
+        <div aria-hidden="true" style="position:relative;height:12px;margin:8px 0;background:#e2eae9;border-radius:3px">
+         <span style="position:absolute;height:100%;left:${100*lo/top}%;width:${100*(hi-lo)/top}%;background:#60b9ad"></span>
+         <i style="position:absolute;left:${100*mid/top}%;top:-4px;height:20px;border-left:3px solid #00665c"></i>
+         <b style="position:absolute;left:${100*obs/top}%;top:1px;transform:translateX(-50%);width:10px;height:10px;border-radius:50%;background:#a44612"></b>
+        </div></div>`
+       }).join('')}</article>`
+     }).join('')}</div>`
+   }
+   $('gastricMetric').onchange=ranges
+   $('downloadGastricRanges').onclick=()=>save('gastric-group-ranges',[
+    ['trial','visit','future_arm','measure','unit','n','reported','pool','profiles','model','simulated_groups','p2_5','p50','p97_5'],
+    ...['wait','all'].flatMap(key=>groupRanges[key].flatMap((rows,m)=>rows.map((r,j)=>{
+     const k=Math.floor(j/2),arm=reportedDelivery[j%2]
+     return ['NCT01602549','Baseline',arm[0],measures[k],u[k],groupRanges.counts[j],arm[k+1],key,key==='wait'?gastric.n:4096,names[m],groupRanges.draws,...r]
+    })))])
+  }
   const renderGastric=()=>{
+   if(groupRanges) $('gastricMetric').onchange()
    const v=gastric[$('gastricGroup').value]
    if(gastricDelivery){
     const sims=gastricDelivery[$('gastricGroup').value]
