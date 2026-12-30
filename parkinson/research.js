@@ -78,7 +78,8 @@
  const daytime=data.sensitivity?.daytime || []
  const chana=data.sensitivity?.chana
  const crossover=data.sensitivity?.nishikawa
- const count=9+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const mgStudy=data.sensitivity?.miyaue
+ const count=9+Number(!!mgStudy)+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -673,6 +674,25 @@ Apparent half-life = −ln(2) / k</pre>
    <b style="left:${sdPct(sd)}"></b><em style="left:${sdPct(observed)}"></em></div>
    <strong>${number(sd,1)}</strong></div>`
  const withinBand=method=>spread.filter(r=>r[1]===method&&r[3]>=r[6]&&r[3]<=r[7]).length
+ const mgSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC10656210/'
+ const mgTable='https://pmc-oa-opendata.s3.amazonaws.com/PMC10656210.1/mmc1.docx'
+ const mgModels=['agent','M19','original']
+ const mgNames=['Agent','M19','Original absorption']
+ const mgLabel=i=>i<8?mgStudy.minutes[i]+' min':['Peak','Time to peak','Area to 3 h'][i-8]
+ const mgUnit=i=>i===9?'min':i===10?'µmol·h/L':'µmol/L'
+ const mgPanel=mgStudy?`<section id="mgStudy"><div class="tag">Fasting · 100 mg levodopa with 10 mg carbidopa</div>
+ <h2>When does the simulated curve diverge from the blood samples?</h2>
+ <p>Compare the model with the visit without magnesium oxide (MgO). The same ${mgStudy.n} people with Parkinson’s also had a second test condition with MgO. That curve provides context only. The models do not simulate this interaction.</p>
+ <div class="control"><label for="mgModel">Model</label><select id="mgModel">${mgNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
+ <label for="mgMode">View</label><select id="mgMode"><option value="raw">Concentration</option><option value="shape">Divide by each curve’s area</option></select></div>
+ <div id="mgPlot" aria-live="polite"></div>
+ <details><summary>Blood samples, study design and calculation</summary>
+ <p><a href="${mgSource}">Miyaue et al., Methods and Figure 1A</a> report an overnight fast and 12 hours off levodopa. Both visits took place within two weeks. The MgO condition included 1,000 mg the evening before and 1,000 mg with the morning tablet. Visit order was not established.</p>
+ <p><a href="${mgTable}">Supplementary Table 2 · Word</a> reports mean ± SD. The plot connects mean concentrations. For the summary table, average each person’s peak and first peak time separately. The highest point on a mean curve can be lower than the average individual peak.</p>
+ <div id="mgDraws"></div>
+ <p>The simulation uses ${mgStudy.profiles.toLocaleString('en-US')} profiles, zero predose levodopa and the same measurement draws for each model. It does not adjust for the carbidopa ratio, body weight distribution or prior doses in this cohort. Both visits stay outside equation selection and the seven reference studies.</p>
+ <p>For the area-adjusted view, divide each mean concentration by that curve’s trapezoidal area over three hours. Use the actual time gaps between draws. This removes a constant scale factor and leaves differences in timing and shape. All tables and the download retain original units.</p></details>
+ <button type="button" id="downloadMgStudy">Download both visits and all models · CSV</button></section>`:''
  const crossSource='https://pubmed.ncbi.nlm.nih.gov/22751085/'
  const crossPaper='https://mhlw-grants.niph.go.jp/system/files/2012/122042/201214003B/201214003B0023.pdf'
  const crossNames=['At 30 min','Peak','Area to 3 h']
@@ -750,6 +770,7 @@ Apparent half-life = −ln(2) / k</pre>
  ${tab(['Study','n','Reported','Agent','M19','Original','Agent − reported'],timing)}
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
+ ${mgPanel}
  ${chanaPanel}
  ${crossPanel}
  ${fitPanel}
@@ -951,6 +972,43 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ if(mgStudy){
+  const {rows,minutes,models}=mgStudy
+  const drawMg=()=>{
+   const k=Number($('mgModel').value),sim=models[mgModels[k]],name=mgNames[k]
+   const shape=$('mgMode').value==='shape'
+   const series=[rows.map(r=>r[0]),rows.map(r=>r[2]),sim.map(r=>r[0])].map(v=>{
+    const area=minutes.slice(1).reduce((s,t,i)=>s+(t-minutes[i])*(v[i]+v[i+1])/120,0)
+    return v.slice(0,8).map(x=>shape?x/area:x)
+   })
+   const colors=['#00635d','#965615','#4f49ac'],names=['Without MgO','With MgO',name]
+   const top=Math.ceil(Math.max(...series.flat())*(shape?10:1))/(shape?10:1)
+   const x=t=>43+t*1.94,y=v=>153-v*135/top
+   const line=(v,j)=>`<polyline fill="none" stroke="${colors[j]}" stroke-width="2.4" stroke-dasharray="${['none','3 3','8 3'][j]}" points="${v.map((a,i)=>x(minutes[i])+','+y(a)).join(' ')}"/>
+    ${v.map((a,i)=>`<circle cx="${x(minutes[i])}" cy="${y(a)}" r="3" fill="${colors[j]}"><title>${names[j]} · ${minutes[i]} min · ${number(a,3)}</title></circle>`).join('')}`
+   const pair=(v,i=0)=>number(v[i])+' ± '+number(v[i+1])
+   const tableRows=i=>[mgLabel(i)+' · '+mgUnit(i),pair(rows[i]),pair(rows[i],2),pair(sim[i])]
+   const gaps=minutes.map((t,i)=>series[2][i]-series[0][i])
+   const peak=gaps.reduce((b,v,i)=>Math.abs(v)>Math.abs(gaps[b])?i:b,0)
+   const unit=shape?'h⁻¹':'µmol/L'
+   $('mgPlot').innerHTML=`<div class="plotGrid"><article>
+    <b>${shape?'Mean concentration / area':'Mean plasma levodopa'} · ${unit}</b>
+    <svg style="display:block;width:100%;max-width:620px" viewBox="0 0 416 196" role="img" aria-label="Mean levodopa against minutes. The largest absolute difference from the visit without MgO occurs at ${minutes[peak]} minutes.">
+    ${[0,.25,.5,.75,1].map(p=>`<path d="M43 ${y(p*top)}h350" stroke="#cedcdb"/><text x="36" y="${y(p*top)+4}" text-anchor="end">${number(p*top,2)}</text>`).join('')}
+    ${minutes.map(t=>`<text x="${x(t)}" y="170" text-anchor="middle">${t}</text>`).join('')}
+    <text x="218" y="190" text-anchor="middle">Minutes</text>${series.map(line).join('')}</svg>
+    ${names.map((n,j)=>`<b style="color:${colors[j]};display:inline-block;margin-right:14px">${['━','┈','╌'][j]} ${n}</b>`).join('')}</article>
+    <article><b>Largest difference from the visit without MgO</b>
+    <p>At ${minutes[peak]} minutes, ${name} is ${number(Math.abs(gaps[peak]),3)} ${unit} ${gaps[peak]>0?'above':'below'} the observed mean${shape?' after area adjustment':''}.</p>
+    <p>Mean ± SD in original units</p>${tab(['Measure','Without MgO','With MgO',name],[8,9,10].map(tableRows))}</article></div>`
+   $('mgDraws').innerHTML=tab(['Draw','Without MgO','With MgO',name],minutes.map((_,i)=>tableRows(i)))
+  }
+  $('mgMode').onchange=$('mgModel').onchange=drawMg
+  drawMg()
+  $('downloadMgStudy').onclick=()=>save('paired-levodopa-mgo',[
+   ['source','locator','study_n','levodopa_mg','carbidopa_mg','measure','unit','without_mgo_mean','without_mgo_sd','with_mgo_mean','with_mgo_sd','profiles','agent_mean','agent_sd','M19_mean','M19_sd','original_mean','original_sd'],
+   ...rows.map((r,i)=>[mgTable,'Supplementary Table 2, Levodopa',mgStudy.n,100,10,mgLabel(i),mgUnit(i),...r,mgStudy.profiles,...mgModels.flatMap(k=>models[k][i])])])
  }
  if(crossover) $('downloadCrossover').onclick=()=>save('gastric-wait-crossover',[
   ['source','locator','study_n','draws_min','endpoint','unit','without_mean','without_SE','with_mean','with_SE','observed_change_pct','model','profiles','usual_mean','no_wait_mean','simulated_change_pct'],
@@ -1289,6 +1347,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ...cmax.map(([id,day,n,...v])=>[src(id),'Healthy day '+day+' mean levodopa Cmax mg/L, paper sampling',n,...v]),
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
   ...(chana?chana.rows.map(([arm,n,k,o,se,...v])=>[chanaSource,arm+' PD 250/25 mg LD/CD with domperidone, randomized n, mean '+k+' '+chanaUnit(k)+' (SE '+se+')',n,o,...v]):[]),
+  ...(mgStudy?[8,9,10].map(i=>[mgSource,'Miyaue Table S2, PD 100/10 mg LD/CD without MgO, mean '+mgLabel(i)+' '+mgUnit(i),mgStudy.n,mgStudy.rows[i][0],...mgModels.map(k=>mgStudy.models[k][i][0]),mgStudy.rows[i][1]]):[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(12-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
