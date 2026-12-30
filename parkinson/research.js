@@ -77,7 +77,8 @@
  const repeated=data.sensitivity?.repeat || []
  const daytime=data.sensitivity?.daytime || []
  const chana=data.sensitivity?.chana
- const count=9+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const crossover=data.sensitivity?.nishikawa
+ const count=9+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -672,6 +673,29 @@ Apparent half-life = −ln(2) / k</pre>
    <b style="left:${sdPct(sd)}"></b><em style="left:${sdPct(observed)}"></em></div>
    <strong>${number(sd,1)}</strong></div>`
  const withinBand=method=>spread.filter(r=>r[1]===method&&r[3]>=r[6]&&r[3]<=r[7]).length
+ const crossSource='https://pubmed.ncbi.nlm.nih.gov/22751085/'
+ const crossPaper='https://mhlw-grants.niph.go.jp/system/files/2012/122042/201214003B/201214003B0023.pdf'
+ const crossNames=['At 30 min','Peak','Area to 3 h']
+ const crossUnit=i=>i===2?'µmol·h/L':'µmol/L'
+ const crossPct=(a,b)=>100*(b/a-1)
+ const crossChange=(a,b)=>number(crossPct(a,b),1)+'%'
+ const crossPair=(model,i)=>crossover.simulations[model].map(row=>row[i])
+ const crossPanel=crossover?`<section id="waitCrossover">
+ <div class="tag">Fasting crossover · one study · separate simulation</div>
+ <h2>Can removing the extra gastric wait explain the change in exposure?</h2>
+ <p>In a randomized crossover, the same ${crossover.study_n} hospitalized people with Parkinson’s took levodopa/benserazide 100/25 mg with and without 10 mg domperidone. The first three numeric columns describe the study. The last two show what happens when we remove only the model’s extra wait.</p>
+ ${tab(['Measure','Without domperidone','With domperidone','Observed change','Agent change','M19 change'],
+ crossover.rows.map(([key,a,seA,b,seB],i)=>[
+ crossNames[i]+'<small>'+crossUnit(i)+'</small>',number(a,1)+' ± '+number(seA,1),number(b,1)+' ± '+number(seB,1),
+ crossChange(a,b),...['agent','M19'].map(k=>crossChange(...crossPair(k,i)))]))}
+ <small>Reported values are means ± standard error. The simulated change isolates one timing assumption. It cannot predict a treatment effect.</small>
+ <details><summary>Study protocol, model assumptions and absolute simulation values</summary>
+ <p><a href="${crossPaper}#page=1">Nishikawa et al., Methods</a> describe fasting morning doses five days apart with other Parkinson’s medications unchanged. Plasma draws were at ${crossover.minutes.join(', ')} minutes. See <a href="${crossPaper}#page=2">Table 1</a> and <a href="${crossSource}">the indexed results</a>. These visits used a different inhibitor from the 250 mg levodopa study above.</p>
+ ${tab(['Measure','Agent usual','Agent no wait','M19 usual','M19 no wait'],
+ crossover.rows.map((row,i)=>[crossNames[i]+' · '+crossUnit(i),...['agent','M19'].flatMap(k=>crossPair(k,i).map(x=>number(x,3)))]))}
+ <p>Both scenarios use the same ${crossover.profiles.toLocaleString('en-US')} simulated profiles, transit multipliers and measurement errors. We assume zero predose levodopa and omit drug interactions. Convert mg/L to µmol/L by multiplying by 1,000 / ${crossover.mass}. Average each profile’s 30-minute concentration, sampled peak and trapezoidal area over three hours.</p>
+ <p>Change = 100 × (second mean / first mean − 1). The paper does not give the paired covariance needed for uncertainty on the change. These measurements stay outside equation selection and the seven reference studies.</p></details>
+ <button type="button" id="downloadCrossover">Download study and simulated contrasts · CSV</button></section>`:''
  const chanaSource='https://doi.org/10.4067/S0034-98872003000600006'
  const chanaUnit=k=>k==='Tmax'?'min':'mg/L'
  const chanaPanel=chana?`<section id="chanaStudy">
@@ -727,6 +751,7 @@ Apparent half-life = −ln(2) / k</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${chanaPanel}
+ ${crossPanel}
  ${fitPanel}
  ${sxPanel}
  ${noisePanel}
@@ -927,6 +952,12 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
  }
+ if(crossover) $('downloadCrossover').onclick=()=>save('gastric-wait-crossover',[
+  ['source','locator','study_n','draws_min','endpoint','unit','without_mean','without_SE','with_mean','with_SE','observed_change_pct','model','profiles','usual_mean','no_wait_mean','simulated_change_pct'],
+  ...crossover.rows.flatMap(([key,a,seA,b,seB],i)=>['agent','M19'].map(k=>{
+   const pair=crossPair(k,i)
+   return [crossSource,'Methods and Table 1, LD/benserazide 100/25 mg ± domperidone 10 mg',crossover.study_n,crossover.minutes.join(' '),key,crossUnit(i),a,seA,b,seB,crossPct(a,b),k,crossover.profiles,...pair,crossPct(...pair)]
+  }))])
  if(chana) $('downloadChana').onclick=()=>save('advanced-pd-250mg',[
   ['source','locator','arm','randomized_n','levodopa_mg','carbidopa_mg','draws_min','endpoint','unit','observed_mean','observed_SE','profiles','agent_mean','M19_mean','original_mean'],
   ...chana.rows.map(([arm,n,k,o,se,...v])=>[chanaSource,'Abstract Results and Material y método',arm,n,250,25,chana.minutes.join(' '),k,chanaUnit(k),o,se,chana.profiles,...v])])
