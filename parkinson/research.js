@@ -79,7 +79,8 @@
  const chana=data.sensitivity?.chana
  const crossover=data.sensitivity?.nishikawa
  const mgStudy=data.sensitivity?.miyaue
- const count=9+Number(!!mgStudy)+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const ehime=data.sensitivity?.ehime
+ const count=9+Number(!!ehime)+Number(!!mgStudy)+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -678,6 +679,20 @@ Apparent half-life = −ln(2) / k</pre>
  const mgTable='https://pmc-oa-opendata.s3.amazonaws.com/PMC10656210.1/mmc1.docx'
  const mgModels=['agent','M19','original']
  const mgNames=['Agent','M19','Original absorption']
+ const ehSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC11920041/#Tab1'
+ const ehMeasures=['Peak · µmol/L','Area to 3 h · µmol·h/L','Time to peak · min']
+ const ehPanel=ehime?`<section id="ehStudy">
+ <div class="tag">Ehime University Hospital · oral tablets · separate retrospective check</div>
+ <h2>How often do groups of 21 match the reported peak time?</h2>
+ <p><a href="${ehSource}">Miyaue et al., 2025, Table 1</a> report medians for ${ehime.n} people with Parkinson’s taking oral levodopa. The earlier 35-person study above reports means. Both used 100 mg levodopa with 10 mg carbidopa. The comparisons share simulated profiles and use separate clinical observations.</p>
+ <div class="control"><label for="ehModel">Compare with</label><select id="ehModel">${mgNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select></div>
+ <div id="ehResult" aria-live="polite"></div>
+ <small>Brackets show the middle half of individual values. The last column shows the central 95% of simulated group medians. These ranges depend on the assumed population and measurement noise.</small>
+ <details><summary>Sampling and interpretation</summary>
+ <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11920041/#Sec13">clinical methods</a> describe testing at 9 am after at least 12 hours without food, with samples at ${ehime.postdose.join(', ')} minutes after one tablet. Only the oral cohort is included. The report does not establish a 12-hour levodopa washout or rule out participant overlap with earlier work.</p>
+ <p>Start the simulation at zero, find each person’s first sampled maximum and integrate linear trapezoids over three hours. Resample whole profiles with replacement from ${ehime.profiles.toLocaleString('en-US')} simulations. The 11th ordered value in each group gives its median. Reuse the same draws across models. The frequencies below describe simulated groups and do not enter model selection or the seven reference studies.</p>
+ <div id="ehBars"></div></details>
+ <button type="button" id="downloadEhime">Download quartiles and group counts · CSV</button></section>`:''
  const mgLabel=i=>i<8?mgStudy.minutes[i]+' min':['Peak','Time to peak','Area to 3 h'][i-8]
  const mgUnit=i=>i===9?'min':i===10?'µmol·h/L':'µmol/L'
  const mgPanel=mgStudy?`<section id="mgStudy"><div class="tag">Fasting · 100 mg levodopa with 10 mg carbidopa</div>
@@ -771,6 +786,7 @@ Apparent half-life = −ln(2) / k</pre>
  <small>The first-dose mean uses a five-hour window on day 12 and stays outside both averages. Each model uses the same 4,096 simulated profiles and assay noise.</small>
  ${sensitivity}</section>
  ${mgPanel}
+ ${ehPanel}
  ${chanaPanel}
  ${crossPanel}
  ${fitPanel}
@@ -972,6 +988,29 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ if(ehime){
+  const {models,n,postdose,rows,profiles,groups}=ehime
+  const drawEhime=()=>{
+   const k=Number($('ehModel').value),{quartiles,ranges,counts}=models[mgModels[k]]
+   const observed=rows[2][1],same=counts[postdose.indexOf(observed)]
+   const q=([lo,mid,hi],p)=>number(mid,p)+' ['+number(lo,p)+'–'+number(hi,p)+']'
+   $('ehResult').innerHTML=`<p><b>${same.toLocaleString('en-US')} of ${groups.toLocaleString('en-US')} groups (${number(100*same/groups,2)}%)</b> had the reported median peak time of ${observed} minutes. The median across all ${profiles.toLocaleString('en-US')} simulated profiles was ${quartiles[2][1]} minutes.</p>`+
+    tab(['Measure','Reported median','Simulated median · '+mgNames[k],'Group medians · 95%'],ehMeasures.map((label,j)=>{
+     const p=j===2?0:2
+     return [label,q(rows[j],p),q(quartiles[j],p),ranges[j].map(v=>number(v,p)).join('–')]
+    }))
+   $('ehBars').innerHTML='<b>Median peak time across simulated groups · '+mgNames[k]+'</b>'+counts.map((c,i)=>
+    `<div class="ehBar" style="display:grid;grid-template-columns:4rem 1fr 5rem;align-items:center;margin:7px 0"><span>${postdose[i]} min</span><div style="background:#dee9e9"><i style="display:block;height:10px;background:#006e68;width:${100*c/groups}%"></i></div><b style="text-align:right">${number(100*c/groups,2)}%</b></div>`).join('')
+  }
+  $('ehModel').onchange=drawEhime
+  drawEhime()
+  $('downloadEhime').onclick=()=>save('ehime-oral-levodopa',[
+   ['source','locator','study_n','levodopa_mg','carbidopa_mg','postdose_min','measure','reported_q1','reported_median','reported_q3','model','profiles','model_q1','model_median','model_q3','group_n','groups','group_median_p025','group_median_p975',...postdose.map(t=>'groups_median_tmax_'+t+'min')],
+   ...mgModels.flatMap((key,k)=>ehMeasures.map((label,j)=>{
+    const r=models[key]
+    return [ehSource,'Table 1 oral PD',n,100,10,postdose.join(' '),label,...rows[j],mgNames[k],profiles,...r.quartiles[j],n,groups,...r.ranges[j],...(j===2?r.counts:postdose.map(()=>''))]
+   }))])
  }
  if(mgStudy){
   const {rows,minutes,models}=mgStudy
@@ -1348,6 +1387,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
   ...(chana?chana.rows.map(([arm,n,k,o,se,...v])=>[chanaSource,arm+' PD 250/25 mg LD/CD with domperidone, randomized n, mean '+k+' '+chanaUnit(k)+' (SE '+se+')',n,o,...v]):[]),
   ...(mgStudy?[8,9,10].map(i=>[mgSource,'Miyaue Table S2, PD 100/10 mg LD/CD without MgO, mean '+mgLabel(i)+' '+mgUnit(i),mgStudy.n,mgStudy.rows[i][0],...mgModels.map(k=>mgStudy.models[k][i][0]),mgStudy.rows[i][1]]):[]),
+  ...(ehime?ehMeasures.map((label,i)=>[ehSource,'Ehime Table 1, PD 100/10 mg LD/CD, median '+label,ehime.n,ehime.rows[i][1],...mgModels.map(k=>ehime.models[k].quartiles[i][1])]):[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(12-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
 })()
