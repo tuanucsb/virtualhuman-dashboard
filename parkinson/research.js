@@ -122,6 +122,7 @@
   ['Median area to 3 h','mg·min/L',131,413,2,'https://pmc-oa-opendata.s3.amazonaws.com/PMC9837688.1/jpd-12-jpd223374-s001.pdf#page=4']]
  const noise=search?.noise || []
  const waitFit=search?.wait
+ const routeFit=search?.route_share
  const sx=alt?.sex_effect
  const sxLink='https://pmc.ncbi.nlm.nih.gov/articles/PMC9837688/#jpd-12-jpd223374-t002'
  const sxTerms=['Intercept','Age (years)','Weight (kg)','Female vs male','OFF motor score','100 vs 50 mg','150 vs 50 mg','200 vs 50 mg','Benserazide vs carbidopa']
@@ -204,7 +205,16 @@ p = (r₀ − r) / (r₀ − r₁)
  <p>The middle row uses the fitted probability. The other rows use the 2.5th and 97.5th percentiles from 4,000 repeats that resampled simulated groups and varied the observed fraction using Beta(372.5, 128.5). We held the equations, profiles and random draws fixed. Each row summarizes the same 12 additional simulation groups.</p>
  <div id="waitComparison"></div>
  <small>Loss averages the three-term error across groups. Lower is better. These simulations reuse the development data and provide no independent clinical validation.</small>
- <button type="button" id="downloadWait">Download all 14 groups and both models · CSV</button></details>`:''}</section>`:''
+ <button type="button" id="downloadWait">Download all 14 groups and both models · CSV</button></details>`:''}
+ ${routeFit?`<details id="routeFit"><summary>Can different absorption patterns fit the same early peak rate?</summary>
+ <p>Yes. More levodopa entering through the fast route can offset more frequent gastric waits. The fraction peaking by 45 minutes alone cannot tell us which combination is correct. Compare peak height and three-hour exposure as well.</p>
+ <div class="control"><label for="routeMode">Extra wait probability</label><select id="routeMode">
+ <option value="refit">Recalculate for each fast share</option><option value="fixed">Keep the original probability</option></select></div>
+ <div id="routeOutput" aria-live="polite"></div>
+ <small>The first three outcomes are agent averages across 12 additional groups of 2,048 simulated profiles. Loss uses all three development targets. Lower is better. These comparisons do not change the selected equation.</small>
+ <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6132549/#Tab2">Senek et al., Table 2, levodopa fa1</a> estimated a typical fast share of 74.9% from microtablet studies with 18 healthy volunteers and 18 people with Parkinson’s. We used the reported 95% limits as sensitivity settings. They do not measure uncertainty for ordinary tablets.</p>
+ <p>We preserve each person’s deviation on the log-odds scale and hold the total input constant. For each share, simulate 8,000 profiles once with no extra wait and once with a wait for everyone. Call the resulting early fractions r₀ and r₁. The fitted probability is (r₀ − 0.744) / (r₀ − r₁). The table uses separate simulated groups, so their early fractions can differ from 74.4%.</p>
+ <button type="button" id="downloadRouteFit">Download both models and all five settings · CSV</button></details>`:''}</section>`:''
  const searchPanel=search?`<section id="developmentSearch"><div class="tag">Agent selection · development evidence only</div>
  <h2>Does the fit hold up in other simulated groups?</h2>
  <p>The agents tested ${search.new} proposals distinct from those in the previous ${search.prior_runs} runs and retested the strongest recent equation. ${search.retained?'They kept the recent equation.':'They selected a new equation with a lower worst-case loss on the two development panels.'}</p>
@@ -1283,6 +1293,28 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  if(fit.length){
   const terms=row=>row.map((v,k)=>Math.abs(v/fitTargets[k][2]-1))
   const total=row=>terms(row).reduce((a,b)=>a+b,0)
+  if(routeFit){
+   const {scenarios,calibration}=routeFit
+   const drawRoute=()=>{
+    const rows=scenarios.filter(([s,mode])=>s===calibration[1][0]||mode===$('routeMode').value)
+    const losses=[]
+    const table=rows.map(([s,mode,p,groups])=>{
+     const avg=f=>groups.reduce((sum,r)=>sum+f(r),0)/groups.length
+     const a=avg(r=>total(r[1])),m=avg(r=>total(r[2]))
+     losses.push(a-m)
+     return [number(s*100,1)+'%',number(p*100,2)+'%',number(avg(r=>r[1][0]),2)+'%',
+      number(avg(r=>r[1][1]),3),number(avg(r=>r[1][2]),2),number(a,5),number(m,5)]
+    })
+    $('routeOutput').innerHTML=tab(['Fast share','Wait chance','Early peaks','Peak · mg/L','Area · mg·min/L','Agent loss','M19 loss'],table)+
+     (Math.min(...losses)<0&&Math.max(...losses)>0?'<p><b>The ranking changes.</b> '+table.map((r,i)=>r[0]+' · '+(losses[i]<0?'agent lower':losses[i]>0?'M19 lower':'tie')).join(' / ')+'</p>':'')
+   }
+   $('routeMode').onchange=drawRoute
+   drawRoute()
+   $('downloadRouteFit').onclick=()=>save('fast-route-and-gastric-wait',[
+    ['typical_fast_fraction','mode','no_wait_early_fraction','all_wait_early_fraction','fitted_wait_probability','applied_wait_probability','seed','profiles','model','early_pct','peak_mg_L','area_mg_min_L','loss'],
+    ...scenarios.flatMap(([s,mode,p,groups])=>groups.flatMap(([seed,a,m])=>[a,m].map((r,k)=>
+      [s,mode,...calibration.find(row=>row[0]===s).slice(1),p,seed,2048,k?'M19':'Agent',...r,total(r)])))])
+  }
   if(waitFit){
    $('waitComparison').innerHTML=tab(['Wait chance','Agent early','Agent loss','M19 loss','Lower agent loss'],
     waitFit.scenarios.map(([p,all])=>{
