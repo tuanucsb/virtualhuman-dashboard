@@ -93,6 +93,14 @@
  const input=data.observed, model=data.challenge
  const labels=['Stomach · fraction remaining','Small intestine · in transit','Plasma levodopa','Renal removal · model units','Brain levodopa','Extracellular dopamine']
  const units=['%','%','mg/L','mg equiv.','µM','µM']
+ // Reallocate the same total removal without changing the plasma solution.
+ // Both components are percentages of each profile's original clearance.
+ const clearanceRows=[
+  ['Reference',10,90,data.base,1],
+  ['Lower renal',5,90,data.reduced,1],
+  ['Lower nonrenal',10,85,data.reduced,2]
+ ].map(([name,kidney,other,branch,factor])=>branch.curves[2].map((cp,i)=>
+  [name,kidney,other,kidney+other,15*i,cp,factor*branch.curves[3][i]]))
  const timing=data.rows.map(([id,n,o,a,m,r],i)=>[
     linkTo(src(id),id)+'<small>'+(i<2?'Parkinson’s · mean':i<6?'Healthy · median':'Healthy · first-dose mean')+'</small>',
     n,number(o),number(a),number(m),number(r),number(a-o)])
@@ -869,6 +877,14 @@ Apparent half-life = −ln(2) / k</pre>
  <label class="control">Time after pulse <input type="range" id="organTime" min="0" max="16" value="4" step="1"><b id="minute"></b></label>
  ${allocation?'<p id="stageRead" aria-live="polite"></p>':''}
  <div class="plotGrid">${labels.map((name,j)=>'<article><h3>'+name+'</h3><div id="plot'+j+'"></div></article>').join('')}</div>
+ <h3>Can plasma levels tell us how much the kidneys removed?</h3>
+ <p>At four hours, the two lower-clearance simulations give the same plasma curve but different cumulative renal removal, <b>${number(clearanceRows[1][16][6])} versus ${number(clearanceRows[2][16][6])} model-equivalent mg</b>. Move the time slider above to compare all three scenarios.</p>
+ <div id="clearanceRead" aria-live="polite"></div>
+ <small>Means across 48 simulated profiles. Percentages use the original total clearance as the denominator. Model-equivalent mass cannot be read as measured urinary recovery.</small>
+ <details><summary>Why the same plasma curve allows two answers</summary>
+ <p>Reducing the kidney contribution from 10% to 5% or reducing other clearance from 90% to 85% leaves 95% of the original total. With the dose and transit held fixed, the plasma equation sees only that sum. The two scenarios therefore have identical plasma levels at every time. Assigning 10% instead of 5% of original clearance to the kidneys doubles their share of removal at the same concentration.</p>
+ <p>Testing this split would require measured plasma exposure and unchanged levodopa in urine over matching intervals. A <a href="https://pubmed.ncbi.nlm.nih.gov/4082903/">crossover study of 11 healthy volunteers</a> measured both while varying carbidopa. The abstract lacks the timed values needed here. No observations from that study enter this simulation.</p></details>
+ <button type="button" id="downloadClearance">Download all three clearance scenarios · CSV</button>
  <details><summary>Equations, assumptions and conservation check</summary>
  <p>The reference assigns the first Erlang stage of each route to the stomach and the rest to intestinal transit. For k stomach stages, sum the first k stage fractions on each route, weighted by its input share. The anatomical split is hypothetical. Percentages track the bioavailable input. Cumulative renal removal tracks a share of apparent clearance in model-equivalent mg. Relative availability can exceed one, so this curve cannot predict measured urinary mass. Brain concentrations are downstream readouts without feedback to systemic mass.</p>
  <pre class="method">xᵣ = λᵣ max(t−W,0)
@@ -905,6 +921,11 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
  const plot=()=>{
   const i=Number($('organTime').value)
   $('minute').textContent=i*15+' min'
+  $('clearanceRead').innerHTML=tab(['At '+(15*i)+' min','Renal','Other','Total','Plasma (mg/L)','Renal removal (mg equiv.)'],
+   clearanceRows.map(rows=>{
+    const [name,k,o,t,,cp,u]=rows[i]
+    return [name,k+'%',o+'%',t+'%',number(cp,3),number(u,3)]
+   }))
   $('organTime').setAttribute('aria-valuetext',i*15+' minutes')
   if(allocation) $('stageRead').textContent='Mean input at '+(i*15)+' minutes · Stomach '+number(curves(data.base,0)[i],1)+'% · Intestine '+number(curves(data.base,1)[i],1)+'% · Delivered '+number(allocation.delivered[i],1)+'%'
   labels.forEach((name,j)=>{
@@ -990,6 +1011,9 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    ...allocation.stages.flatMap((k,j)=>allocation.delivered.map((d,i)=>['Simulation',48,i*15,k,allocation.stomach[j][i],allocation.bowel[j][i],d]))])
  }
  $('organTime').oninput=plot
+ $('downloadClearance').onclick=()=>save('clearance-scenarios',[
+  ['source','profiles','scenario','renal_pct_original_CL','other_pct_original_CL','total_pct_original_CL','minute','mean_plasma_mg_L','mean_cumulative_renal_mg_equiv'],
+  ...clearanceRows.flat().map(row=>['Simulation',48,...row])])
  plot()
  function save(name,rows){
    const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')
