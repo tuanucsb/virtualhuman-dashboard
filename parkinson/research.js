@@ -80,7 +80,8 @@
  const crossover=data.sensitivity?.nishikawa
  const mgStudy=data.sensitivity?.miyaue
  const ehime=data.sensitivity?.ehime
- const count=9+Number(!!ehime)+Number(!!mgStudy)+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
+ const sakata=data.sensitivity?.sakata
+ const count=9+Number(!!sakata)+Number(!!ehime)+Number(!!mgStudy)+Number(!!crossover)+Number(!!chana)+Number(!!data.sensitivity?.early_exposure)+Number(!!data.sensitivity?.fed?.length)+Number(!!data.sensitivity?.chase?.length)+Number(!!data.sensitivity?.b14)+Number(repeated.length>0)+Number(daytime.length>0)
  nav.innerHTML=guide+linkTo('equations.html','Model equations')+linkTo('#research',count+' study checks ↓')+evidence+
   '<small>Agent update · '+esc(data.stamp)+'</small>'
  document.querySelector('.intro18').before(nav)
@@ -697,6 +698,20 @@ Apparent half-life = −ln(2) / k</pre>
  const mgTable='https://pmc-oa-opendata.s3.amazonaws.com/PMC10656210.1/mmc1.docx'
  const mgModels=['agent','M19','original']
  const mgNames=['Agent','M19','Original absorption']
+ const sakataSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC11557210/#t004'
+ const sakataLabels=['Area to 3 h · ng·h/mL','Peak · ng/mL','Time to peak · min']
+ const sakataPanel=sakata?`<section id="sakataStudy">
+ <div class="tag">Seven people with Parkinson’s · crossover study · tablet visit only</div>
+ <h2>How does a fasting 100/10 mg tablet compare?</h2>
+ <p><a href="${sakataSource}">Sakata et al., Table 4</a> report plasma levodopa after 100 mg levodopa and 10 mg carbidopa. The same seven participants received a different preparation on another visit. Only the tablet visit appears here.</p>
+ <div class="control"><label for="sakataModel">Compare with</label><select id="sakataModel">${mgNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select></div>
+ <div id="sakataResult" aria-live="polite"></div>
+ <small>SEM is the reported standard error of the human mean. The last column shows the middle 95% of simulated group means for groups of seven. A value inside the range does not establish clinical accuracy.</small>
+ <details><summary>Blood draws, equations and limitations</summary>
+ <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11557210/">study design and Figure 3</a> describe fasting, predose sampling and blood draws at ${sakata.minutes.slice(1).join(', ')} minutes. Five women and two men participated. The duration of levodopa withdrawal is unclear.</p>
+ <p>Each of ${sakata.profiles.toLocaleString('en-US')} simulated profiles starts at zero. Multiply mg/L by 1,000 to obtain ng/mL. Use the first highest sample for each peak and integrate linear trapezoids in hours for area. The human report does not specify the integration rule for this arm. The simulation does not adjust for the carbidopa ratio, sex mix or residual medication.</p>
+ <p>Draw seven whole profiles with replacement ${sakata.groups.toLocaleString('en-US')} times. Reuse the same profiles, draws and measurement noise across models. This retrospective comparison stays outside model selection and the seven reference studies.</p></details>
+ <button type="button" id="downloadSakata">Download all three models and reported means · CSV</button></section>`:''
  const ehSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC11920041/#Tab1'
  const ehMeasures=['Peak · µmol/L','Area to 3 h · µmol·h/L','Time to peak · min']
  const ehPanel=ehime?`<section id="ehStudy">
@@ -805,6 +820,7 @@ Apparent half-life = −ln(2) / k</pre>
  ${sensitivity}</section>
  ${mgPanel}
  ${ehPanel}
+ ${sakataPanel}
  ${chanaPanel}
  ${crossPanel}
  ${fitPanel}
@@ -1022,6 +1038,23 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
    a.download=name+'-'+data.version+'-'+data.stamp.replace(/[^0-9]/g,'')+'.csv'
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ }
+ if(sakata){
+  const {models,n,minutes,rows,profiles,groups}=sakata
+  const drawSakata=()=>{
+   const k=Number($('sakataModel').value), values=models[mgModels[k]]
+   $('sakataResult').innerHTML=tab(['Measure','Reported mean ± SEM',mgNames[k]+' mean','Difference','Group means · 95%'],
+    rows.map(([mean,se],i)=>{
+     const [pred,lo,hi]=values[i], digits=i===2?1:0
+     const fmt=x=>number(x,digits)
+     return [sakataLabels[i],fmt(mean)+' ± '+fmt(se),fmt(pred),(pred>mean?'+':'')+fmt(pred-mean),fmt(lo)+'–'+fmt(hi)]
+    }))+'<p>Difference is the simulated mean minus the reported mean. A positive timing difference means the model peaks later.</p>'
+  }
+  $('sakataModel').onchange=drawSakata
+  drawSakata()
+  $('downloadSakata').onclick=()=>save('sakata-tablet',[
+   ['source','locator','PD_n','levodopa_mg','carbidopa_mg','minutes','measure_and_unit','reported_mean','reported_SEM','model','profiles','simulated_mean','group_mean_p025','group_mean_p975','groups','group_size'],
+   ...mgModels.flatMap((m,k)=>rows.map(([mean,se],i)=>[sakataSource,'Table 4 LD block, LD/CD',n,100,10,minutes.join(' '),sakataLabels[i],mean,se,mgNames[k],profiles,...models[m][i],groups,n]))])
  }
  if(ehime){
   const {models,n,postdose,rows,profiles,groups}=ehime
@@ -1443,6 +1476,7 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
   ...(alt?[['https://doi.org/10.1111/bcp.13156','NCT02169414 sensitivity only, Study 2 day 11 median min',18,alt.median,...alt.predictions]]:[]),
   ...(chana?chana.rows.map(([arm,n,k,o,se,...v])=>[chanaSource,arm+' PD 250/25 mg LD/CD with domperidone, randomized n, mean '+k+' '+chanaUnit(k)+' (SE '+se+')',n,o,...v]):[]),
   ...(mgStudy?[8,9,10].map(i=>[mgSource,'Miyaue Table S2, PD 100/10 mg LD/CD without MgO, mean '+mgLabel(i)+' '+mgUnit(i),mgStudy.n,mgStudy.rows[i][0],...mgModels.map(k=>mgStudy.models[k][i][0]),mgStudy.rows[i][1]]):[]),
+  ...(sakata?sakataLabels.map((label,i)=>[sakataSource,'Sakata Table 4 PD 100/10 mg LD/CD mean '+label+' (SEM '+sakata.rows[i][1]+')',sakata.n,sakata.rows[i][0],...mgModels.map(k=>sakata.models[k][i][0])]):[]),
   ...(ehime?ehMeasures.map((label,i)=>[ehSource,'Ehime Table 1, PD 100/10 mg LD/CD, median '+label,ehime.n,ehime.rows[i][1],...mgModels.map(k=>ehime.models[k].quartiles[i][1])]):[]),
   ...['Healthy median min','Healthy mean mg/L','Delayed baseline placebo median min','Delayed baseline active median min'].map((label,i)=>[i<2?'https://pmc.ncbi.nlm.nih.gov/articles/PMC5032972/':src('NCT01602549'),label,[22,22,17,35][i],input[i],...[model.agent,model.M19,model.original].map(v=>v[[0,1,3,3][i]])])].map(row=>row.concat(Array(12-row.length).fill(''))))
  if(!panel.hidden) window.dispatchEvent(new Event('hashchange'))
