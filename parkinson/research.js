@@ -700,6 +700,24 @@ Apparent half-life = −ln(2) / k</pre>
  const mgNames=['Agent','M19','Original absorption']
  const sakataSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC11557210/#t004'
  const sakataLabels=['Area to 3 h · ng·h/mL','Peak · ng/mL','Time to peak · min']
+ // Same paired synthetic profiles. The observed study means are separate summaries.
+ const matchedClocks=sakata&&mgStudy&&sakata.minutes.join()==='0,15,30,45,60,90,120,150,180'
+   &&mgStudy.minutes.join()==='0,15,30,45,60,90,120,180'
+ const ngPerMicromolar=197.19
+ const tabletRows=matchedClocks?[
+   ['Miyaue · without MgO',mgTable,mgStudy,10,ngPerMicromolar],
+   ['Sakata · tablet',sakataSource,sakata,0,1]
+ ]:[]
+ const tabletComparison=matchedClocks?`<h3>Could the extra blood draw explain the exposure gap?</h3>
+ <p>Both studies tested 100 mg levodopa with 10 mg carbidopa after fasting. Sakata included a draw at 150 minutes. In the simulation, that is the only change. The study means come from separate groups. Only the simulated comparison isolates the sampling schedule.</p>
+ <div id="tabletComparison" aria-live="polite"></div>
+ <details><summary>How much can a single midpoint change the area?</summary>
+ <p>For a one-hour interval from 120 to 180 minutes, splitting a linear trapezoid at 150 minutes changes the area by</p>
+ <pre class="method">ΔA = 0.5 h × [C₁₅₀ − (C₁₂₀ + C₁₈₀)/2]</pre>
+ <p>With nonnegative concentrations this increase cannot exceed half an hour times the sampled peak. Using the reported mean peak of ${number(sakata.rows[1][0],0)} ng/mL gives a maximum increase of ${number(sakata.rows[1][0]/2,1)} ng·h/mL. Even after subtracting that much, Sakata’s mean area would be at least <b>${number(sakata.rows[0][0]-sakata.rows[1][0]/2,1)} ng·h/mL</b>.</p>
+ <p>This bound assumes the same participants at all draws, individual sampled peaks and linear trapezoids. Sakata’s human methods do not specify the integration rule. The bound concerns published means only. It does not account for sampling uncertainty or differences in prior medication.</p>
+ <p><a href="${mgTable}">Miyaue, Supplementary Table 2</a> reports area in µmol·h/L. Multiply by <a href="https://pubchem.ncbi.nlm.nih.gov/compound/6047">197.19</a> to match <a href="${sakataSource}">Sakata, Table 4</a> in ng·h/mL. Keep the two groups separate.</p></details>
+ <button type="button" id="downloadTabletComparison">Download both sampling schedules · CSV</button>`:''
  const sakataPanel=sakata?`<section id="sakataStudy">
  <div class="tag">Seven people with Parkinson’s · crossover study · tablet visit only</div>
  <h2>How does a fasting 100/10 mg tablet compare?</h2>
@@ -711,7 +729,8 @@ Apparent half-life = −ln(2) / k</pre>
  <p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11557210/">study design and Figure 3</a> describe fasting, predose sampling and blood draws at ${sakata.minutes.slice(1).join(', ')} minutes. Five women and two men participated. The duration of levodopa withdrawal is unclear.</p>
  <p>Each of ${sakata.profiles.toLocaleString('en-US')} simulated profiles starts at zero. Multiply mg/L by 1,000 to obtain ng/mL. Use the first highest sample for each peak and integrate linear trapezoids in hours for area. The human report does not specify the integration rule for this arm. The simulation does not adjust for the carbidopa ratio, sex mix or residual medication.</p>
  <p>Draw seven whole profiles with replacement ${sakata.groups.toLocaleString('en-US')} times. Reuse the same profiles, draws and measurement noise across models. This retrospective comparison stays outside model selection and the seven reference studies.</p></details>
- <button type="button" id="downloadSakata">Download all three models and reported means · CSV</button></section>`:''
+ <button type="button" id="downloadSakata">Download all three models and reported means · CSV</button>
+ ${tabletComparison}</section>`:''
  const ehSource='https://pmc.ncbi.nlm.nih.gov/articles/PMC11920041/#Tab1'
  const ehMeasures=['Peak · µmol/L','Area to 3 h · µmol·h/L','Time to peak · min']
  const ehPanel=ehime?`<section id="ehStudy">
@@ -1049,9 +1068,20 @@ Mass residual = delivered mg − A − P − ∫ CL′ Cp dt</pre>
      const fmt=x=>number(x,digits)
      return [sakataLabels[i],fmt(mean)+' ± '+fmt(se),fmt(pred),(pred>mean?'+':'')+fmt(pred-mean),fmt(lo)+'–'+fmt(hi)]
     }))+'<p>Difference is the simulated mean minus the reported mean. A positive timing difference means the model peaks later.</p>'
+   if(matchedClocks){
+    const area=tabletRows.map(([name,url,study,j,f])=>[name,study.n,study.rows[j][0]*f,study.models[mgModels[k]][j][0]*f])
+    const diff=i=>number(area[1][i]-area[0][i],1)
+    $('tabletComparison').innerHTML=tab(['Study','n','Reported mean area',mgNames[k]+' mean area'],
+      area.map(([name,n,o,v])=>[name,n,number(o,1),number(v,1)]))+
+      `<p>Three-hour area in ng·h/mL. Subtracting Miyaue from Sakata gives <b>${diff(2)}</b> for the study means and <b>${diff(3)}</b> for the same simulated profiles on the two schedules.</p>`
+   }
   }
   $('sakataModel').onchange=drawSakata
   drawSakata()
+  if(matchedClocks) $('downloadTabletComparison').onclick=()=>save('tablet-schedules',[
+   ['study','source','PD_n','minutes','original_area_unit','original_mean','original_error_type','original_error','conversion_factor','mean_ng_h_mL','model','profiles','simulated_mean_ng_h_mL'],
+   ...mgModels.flatMap((m,k)=>tabletRows.map(([name,url,study,j,f])=>[
+     name,url,study.n,study.minutes.join(' '),j?'µmol h/L':'ng h/mL',study.rows[j][0],j?'SD':'SEM',study.rows[j][1],f,study.rows[j][0]*f,mgNames[k],study.profiles,study.models[m][j][0]*f]))])
   $('downloadSakata').onclick=()=>save('sakata-tablet',[
    ['source','locator','PD_n','levodopa_mg','carbidopa_mg','minutes','measure_and_unit','reported_mean','reported_SEM','model','profiles','simulated_mean','group_mean_p025','group_mean_p975','groups','group_size'],
    ...mgModels.flatMap((m,k)=>rows.map(([mean,se],i)=>[sakataSource,'Table 4 LD block, LD/CD',n,100,10,minutes.join(' '),sakataLabels[i],mean,se,mgNames[k],profiles,...models[m][i],groups,n]))])
